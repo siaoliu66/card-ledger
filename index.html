@@ -1,0 +1,1883 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>卡片記帳本</title>
+<meta name="theme-color" content="#0B7A70">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="記帳本">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px) }
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif }
+img { max-width: 100% }
+[hidden] { display: none !important }
+.login { min-height: 100dvh; display: grid; place-items: center; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)) }
+.login .card { width: 100%; max-width: 360px; display: grid; gap: 14px }
+.login h1 { margin: 0; font-size: 22px }
+</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: phone-first ledger. Fixed bottom tab bar on phones; left rail + two-column overview on desktop. */
+:root {
+  --bg:#F2F5F4; --surface:#FFFFFF; --sunk:#E8EEEC; --line:#D3DCD9; --fg:#13262B; --muted:#5A6D71;
+  --accent:#0B7A70; --accent-ink:#FFFFFF; --accent-soft:#D5ECE8;
+  --company:#8F6200; --company-soft:#F5E9C8; --good:#1D7A3A; --warn:#B45309; --bad:#B42318; --warn-soft:#FBEBD6;
+  --c1:#D2493F; --c2:#DA7330; --c3:#B8931C; --c4:#468F36; --c5:#2C79B8; --c6:#56668F; --c7:#2F8686;
+  --c8:#AA5D94; --c9:#7254BA; --c10:#BC4174; --c11:#667A35; --c12:#9C4F2B; --c13:#7F8789; --c14:#1D7A3A;
+  --font:"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --num:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:14px; --tabh:64px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#0D1517; --surface:#152126; --sunk:#1B292E; --line:#29393F; --fg:#E3ECEA; --muted:#93A6A9;
+  --accent:#3DB6A9; --accent-ink:#04211E; --accent-soft:#143A36;
+  --company:#E3B24C; --company-soft:#3A2F12; --good:#5CC27A; --warn:#F0A04B; --bad:#F2776C; --warn-soft:#3A2A14;
+  --c1:#F07A71; --c2:#F2995B; --c3:#E0BF4B; --c4:#7BC466; --c5:#62A8E3; --c6:#8F9ECC; --c7:#69C0C0;
+  --c8:#D894C3; --c9:#A68CE8; --c10:#E57AA5; --c11:#9DB262; --c12:#D08A62; --c13:#A6AEB0; --c14:#5CC27A;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg:#0D1517; --surface:#152126; --sunk:#1B292E; --line:#29393F; --fg:#E3ECEA; --muted:#93A6A9;
+  --accent:#3DB6A9; --accent-ink:#04211E; --accent-soft:#143A36;
+  --company:#E3B24C; --company-soft:#3A2F12; --good:#5CC27A; --warn:#F0A04B; --bad:#F2776C; --warn-soft:#3A2A14;
+  --c1:#F07A71; --c2:#F2995B; --c3:#E0BF4B; --c4:#7BC466; --c5:#62A8E3; --c6:#8F9ECC; --c7:#69C0C0;
+  --c8:#D894C3; --c9:#A68CE8; --c10:#E57AA5; --c11:#9DB262; --c12:#D08A62; --c13:#A6AEB0; --c14:#5CC27A;
+  color-scheme: dark }
+
+* { box-sizing: border-box }
+html, body { background: var(--bg); color: var(--fg); overflow-x: clip }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+body { font-family: var(--font); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased }
+button, input, select, textarea { font: inherit; color: inherit }
+/* iOS zooms the page when a field under 16px gets focus, which then lets the page pan sideways */
+@media (max-width: 959px) { input, select, textarea { font-size: 16px !important } .amt input { font-size: 32px !important } }
+button { cursor: pointer }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em }
+
+.shell { min-height: 100vh; padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px) + 16px) }
+.main { max-width: 640px; width: 100%; min-width: 0; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 24px; display: flex; flex-direction: column; gap: 16px }
+.topbar { display: flex; align-items: center; gap: 8px; min-height: 44px }
+.topbar h1 { font-size: 20px; font-weight: 700; margin: 0; flex: 1; text-wrap: balance }
+.back { border: 0; background: none; padding: 6px 8px 6px 0; color: var(--accent); font-weight: 500 }
+.iconbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--fg) }
+
+/* tab bar */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: repeat(4, 1fr); height: calc(var(--tabh) + env(safe-area-inset-bottom, 0px)) }
+.tab { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--muted) }
+.tab svg { width: 22px; height: 22px }
+.tab.on { color: var(--accent); font-weight: 700 }
+.tab.add span.plus { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; margin-top: -2px }
+.tab.add span.plus svg { width: 24px; height: 24px }
+.rail { display: none }
+
+/* surfaces */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px }
+.card h2 { font-size: 15px; margin: 0 0 12px; font-weight: 700; display: flex; align-items: center; gap: 8px }
+.card h2 .more { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--accent); background: none; border: 0; padding: 0 }
+.muted { color: var(--muted) }
+.small { font-size: 13px }
+.label { font-size: 12px; letter-spacing: 0.06em; color: var(--muted) }
+
+/* month switcher */
+.month { display: flex; align-items: center; gap: 4px }
+.month button { border: 1px solid var(--line); background: var(--surface); width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--fg) }
+.month b { font-weight: 700; min-width: 112px; text-align: center }
+
+/* hero */
+.hero { display: grid; gap: 12px }
+.hero .big { font-size: 34px; font-weight: 600; line-height: 1.1 }
+.hero .big small { font-size: 16px; color: var(--muted); margin-right: 4px; font-family: var(--font) }
+.delta { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--sunk); white-space: nowrap }
+.delta.up { color: var(--bad) } .delta.down { color: var(--good) }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.stat { background: var(--sunk); border-radius: 10px; padding: 8px 10px; min-width: 0 }
+.stat b { display: block; font-size: 15px }
+.stat.co b { color: var(--company) }
+
+.quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.qbtn { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px; text-align: left; min-width: 0 }
+.qbtn svg { width: 20px; height: 20px; color: var(--accent); flex: none }
+.qbtn .badge { margin-left: auto; background: var(--warn); color: var(--surface); font-size: 12px; border-radius: 999px; padding: 0 7px; font-weight: 700 }
+
+/* category bars */
+.cats { display: flex; flex-direction: column; gap: 10px }
+.catrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; border: 0; background: none; padding: 0; text-align: left; width: 100% }
+.catrow .nm { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.dot { width: 10px; height: 10px; border-radius: 3px; background: var(--dot, var(--c13)); flex: none }
+.bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--sunk); overflow: hidden; position: relative }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--dot); border-radius: 999px }
+.bar.over i { background: var(--bad) }
+.budget { font-size: 12px; color: var(--muted); grid-column: 1 / -1; margin-top: -2px }
+.budget.over { color: var(--bad) }
+
+/* trend */
+.trend svg { width: 100%; height: auto; display: block }
+
+/* ledger rows */
+.ledger { display: flex; flex-direction: column }
+.daylabel { font-size: 12px; color: var(--muted); padding: 10px 0 4px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between }
+.tx { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; width: 100% }
+.tx:last-child { border-bottom: 0 }
+.tx .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--surface); background: var(--dot, var(--c13)); grid-row: span 2 }
+.tx .m { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tx .a { text-align: right; font-weight: 600 }
+.tx .a.neg { color: var(--good) }
+.tx .sub { grid-column: 2 / 4; font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap }
+.pill.co { background: var(--company-soft); color: var(--company); font-weight: 700 }
+.pill.warn { background: var(--warn-soft); color: var(--warn); font-weight: 700 }
+.pill.acc { background: var(--accent-soft); color: var(--accent); font-weight: 700 }
+
+/* forms */
+.fields { display: flex; flex-direction: column; gap: 14px }
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.fld > span, .lbl { font-size: 13px; color: var(--muted) }
+input[type=text], input[type=number], input[type=date], input:not([type]), select, input[inputmode] {
+  width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; min-height: 44px }
+.amt input { font-family: var(--num); font-size: 32px; font-weight: 600; padding: 8px 12px; text-align: right }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px }
+.chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700 }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sunk); border-radius: 10px; padding: 3px; gap: 3px }
+.seg button { border: 0; background: none; border-radius: 8px; padding: 8px 6px; font-size: 14px; min-height: 38px }
+.seg button.on { background: var(--surface); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.08) }
+.seg.co button.on.c { color: var(--company) }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px }
+.check input { width: 18px; height: 18px; accent-color: var(--accent) }
+.btn { border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 700; background: var(--accent); color: var(--accent-ink); min-height: 48px }
+.btn.ghost { background: var(--sunk); color: var(--fg) }
+.btn.danger { background: none; color: var(--bad); border: 1px solid var(--line) }
+.btn.danger.arm { background: var(--bad); color: var(--surface); border-color: var(--bad) }
+.btn:disabled { opacity: .5; cursor: default }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap }
+.btnrow .btn { flex: 1 }
+.linkbtn { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 500 }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; background: rgba(5,15,17,.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; overscroll-behavior: contain; touch-action: pan-y }
+.sheet { background: var(--bg); width: 100%; max-width: 640px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: 18px 18px 0 0;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px }
+.sheet header { display: flex; align-items: center; gap: 8px }
+.sheet header h3 { margin: 0; font-size: 18px; flex: 1 }
+
+/* cards page */
+.cc { border-radius: var(--r); padding: 16px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 8px; text-align: left; width: 100% }
+.cc .top { display: flex; align-items: baseline; gap: 8px }
+.cc .top b { font-size: 16px }
+.cc .pan { margin-left: auto; color: var(--muted) }
+.cc .meta { display: flex; gap: 6px; flex-wrap: wrap }
+.cc .sp { font-size: 22px; font-weight: 600 }
+.reco { display: grid; gap: 8px }
+.recrow { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 12px; border-radius: 10px; background: var(--sunk) }
+.recrow.best { background: var(--accent-soft) }
+.recrow .r { font-weight: 600 }
+.recrow .why { grid-column: 1 / -1; font-size: 12px; color: var(--muted) }
+.bestbox { margin-top: 12px; border-radius: 12px; background: var(--accent-soft); padding: 14px; display: grid; gap: 4px }
+.bestbox .label { color: var(--accent); font-weight: 700 }
+.bestline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+.bestcard { font-size: 22px }
+.bestrate { font-size: 22px; font-weight: 600; color: var(--accent); margin-left: auto }
+.bestplan { font-size: 16px; font-weight: 700 }
+.bestamt { font-size: 18px; font-weight: 600 }
+.bestbox .why { font-size: 13px; color: var(--muted) }
+
+/* lists in settings */
+.list { display: flex; flex-direction: column }
+.li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0 }
+.li:last-child { border-bottom: 0 }
+.li .t { font-weight: 500; min-width: 0; overflow-wrap: anywhere }
+.li .d { font-size: 12px; color: var(--muted); grid-column: 1 / 2 }
+.navli { display: flex; align-items: center; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left }
+.navli:last-child { border-bottom: 0 }
+.navli span { flex: 1 }
+.navli svg { width: 18px; height: 18px; color: var(--muted) }
+.inline { display: flex; gap: 8px; align-items: center }
+.inline input { min-width: 0 }
+.progress { height: 6px; border-radius: 999px; background: var(--sunk); overflow: hidden; grid-column: 1 / -1 }
+.progress i { display: block; height: 100%; background: var(--accent) }
+
+.card.ap { padding-block: 12px } .card.ap input { margin-top: 6px }
+.drop { border: 2px dashed var(--line); border-radius: var(--r); padding: 20px; text-align: center; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; background: var(--surface); min-width: 0 }
+.drop input[type=file] { width: 100%; min-width: 0 }
+.drop.over { border-color: var(--accent); background: var(--accent-soft) }
+.note { padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 13px }
+.note.info { background: var(--sunk); color: var(--muted) }
+.scroller { overflow-x: auto }
+table.rep { border-collapse: collapse; font-size: 13px; width: 100% }
+table.rep th, table.rep td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
+table.rep th:first-child, table.rep td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface) }
+table.rep thead th { color: var(--muted); font-weight: 500 }
+table.rep tr.tot td { font-weight: 700 }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px) + 12px); z-index: 60;
+  background: var(--fg); color: var(--bg); border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; max-width: calc(100% - 32px); font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2) }
+.toast button { border: 0; background: none; color: var(--accent-soft); font-weight: 700; padding: 0; white-space: nowrap }
+.empty { text-align: center; padding: 24px 8px; color: var(--muted); font-size: 14px }
+.statusbar { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px }
+.statusbar i { width: 8px; height: 8px; border-radius: 999px; background: var(--muted) }
+.statusbar.ok i { background: var(--good) } .statusbar.warn i { background: var(--warn) }
+.ovgrid { display: flex; flex-direction: column; gap: 16px }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+
+@media (min-width: 960px) {
+  .shell { display: grid; grid-template-columns: 220px 1fr; padding-bottom: 24px }
+  .tabs { display: none }
+  .rail { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; padding: 20px 12px; border-right: 1px solid var(--line); background: var(--surface) }
+  .rail .brand { font-weight: 700; font-size: 17px; padding: 4px 12px 16px }
+  .rail button { border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 10px; display: flex; gap: 10px; align-items: center; color: var(--muted) }
+  .rail button svg { width: 18px; height: 18px }
+  .rail button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700 }
+  .main { max-width: 760px; padding-block: 24px }
+  .main.wide { max-width: 1120px }
+  .ovgrid { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start }
+  .toast { bottom: 24px }
+  .scrim { align-items: center }
+  .sheet { border-radius: 18px; max-height: 86vh }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i, .progress i { transition: width .3s ease }
+}
+</style>
+
+<div id="app">
+  <div class="main"><p class="muted">載入中…</p></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script>
+/* Public web config (not a secret: access is enforced by Firebase Auth + firestore.rules) */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCDUdFUNpc8WoagqklbfacEY4ixC3k5djo",
+  authDomain: "card-ledger-897de.firebaseapp.com",
+  projectId: "card-ledger-897de",
+  storageBucket: "card-ledger-897de.firebasestorage.app",
+  messagingSenderId: "643392013090",
+  appId: "1:643392013090:web:52c20e89fca2378a03db7b"
+};
+firebase.initializeApp(FIREBASE_CONFIG);
+const AUTH = firebase.auth();
+const FS = firebase.firestore();
+try { FS.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+/* two fixed sign-in names; the person only picks who they are and types the password */
+const EMAILS = { a: 'a@ledger.local', b: 'b@ledger.local' };
+
+(() => {
+const { createApp, reactive, computed, ref, watch } = Vue;
+const store = {};
+
+/* ---------- icons ---------- */
+const I = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/></svg>',
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l2.5-7h11L20 13v6H4z"/><path d="M4 13h4.5l1 2h5l1-2H20"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg>',
+  repeat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
+  rule:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 9l3 3-3 3"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  left:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
+  right:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>'
+};
+
+/* ---------- store ---------- */
+const COLLS = ['cards','tx','rules','cats','recurring','rewards','imports','meta'];
+const S = reactive({ db:null, mode:'loading', err:'', loaded:{}, cards:[], tx:[], rules:[], cats:[], recurring:[], rewards:[], imports:[], meta:[] });
+
+/* ---------- two people: members, payer, split ---------- */
+const ME = reactive({ id: null, key: null, cap: true });
+const GROUP = computed(() => {
+  const g = S.meta.find(x => x.id === 'group') || {}; const m = g.members || {};
+  return { a: Object.assign({ name: '我', uid: null }, m.a || {}), b: Object.assign({ name: '對方', uid: null }, m.b || {}) };
+});
+const meKey = computed(() => ME.key || 'a');
+const needClaim = computed(() => false);
+const otherKey = k => k === 'a' ? 'b' : 'a';
+const nameOf = k => k === 'company' ? '公司' : (GROUP.value[k] || {}).name || k;
+const cardOwner = id => ((S.cards.find(c => c.id === id) || {}).owner) || 'a';
+const payerOf = t => (!t.payer || t.payer === 'personal') ? cardOwner(t.cardId) : t.payer;
+const COMPANY_CAT = '公司';
+const isShared = t => !!(t.split && t.split.mode && t.split.mode !== 'none');
+/* who sees what: split entries are shared; an unsplit entry is seen by whoever paid it and whoever entered it */
+function canSee(t){
+  const k = meKey.value;
+  if (t.kind === 'settle' || isShared(t)) return true;
+  if (t.createdBy === k) return true;
+  const p = payerOf(t);
+  if (p === 'company') return cardOwner(t.cardId) === k || (!t.cardId && !t.createdBy);
+  return p === k;
+}
+const visibleTx = computed(() => S.tx.filter(canSee));
+const ownCards = computed(() => [...S.cards].filter(c => (c.owner || 'a') === meKey.value).sort((a, b) => (a.order || 0) - (b.order || 0)));
+const SPLIT = { none: '不分帳', equal: '平分', ratio: '依比例', deduct: '扣除後平分', exact: '指定金額' };
+function sharesOf(t){
+  const amt = Number(t.amount) || 0; const p = payerOf(t);
+  if (p === 'company' || t.kind === 'settle') return { a: 0, b: 0 };
+  const s = t.split || { mode: 'none' };
+  if (s.mode === 'equal') return { a: amt / 2, b: amt / 2 };
+  if (s.mode === 'ratio') { const ra = Math.min(100, Math.max(0, Number(s.ratioA === undefined ? 50 : s.ratioA))); return { a: amt * ra / 100, b: amt * (100 - ra) / 100 }; }
+  if (s.mode === 'deduct') { const da = Number(s.deductA) || 0, db = Number(s.deductB) || 0; const rest = (amt - da - db) / 2; return { a: da + rest, b: db + rest }; }
+  if (s.mode === 'exact') { const ea = Math.min(amt, Number(s.exactA) || 0); return { a: ea, b: amt - ea }; }
+  return p === 'b' ? { a: 0, b: amt } : { a: amt, b: 0 };
+}
+
+let unsubs = [];
+function stopDb(){ unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = []; COLLS.forEach(c => { S[c] = []; }); S.loaded = {}; S.db = null; }
+function startDb(){
+  stopDb();
+  const root = FS.collection('households').doc('home');
+  S.db = { collection: c => root.collection(c) };
+  S.mode = 'loading';
+  const timer = setTimeout(() => { if (S.mode === 'loading') S.mode = 'slow'; }, 10000);
+  COLLS.forEach(c => {
+    unsubs.push(root.collection(c).onSnapshot({ includeMetadataChanges: true }, snap => {
+      S[c] = snap.docs.map(d => Object.assign({ id: d.id }, JSON.parse(JSON.stringify(d.data() || {}))));
+      if (!snap.metadata.fromCache) {
+        S.loaded[c] = true;
+        if (COLLS.every(k => S.loaded[k])) { S.mode = 'ok'; clearTimeout(timer); }
+      }
+    }, e => { S.mode = 'error'; S.err = e && e.code || 'error'; clearTimeout(timer); }));
+  });
+}
+function boot(){
+  AUTH.onAuthStateChanged(u => {
+    if (!u) { stopDb(); ME.id = null; ME.key = null; S.mode = 'signin'; return; }
+    ME.id = u.uid; ME.key = u.email === EMAILS.b ? 'b' : 'a';
+    startDb();
+  });
+}
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function put(c, id, data){
+  const body = JSON.parse(JSON.stringify(data)); delete body.id;
+  if (S.db) { await S.db.collection(c).doc(id).set(body); return; }
+  const arr = S[c]; const i = arr.findIndex(x => x.id === id); const row = Object.assign({ id }, body);
+  if (i >= 0) arr.splice(i, 1, row); else arr.push(row);
+}
+async function del(c, id){
+  if (S.db) { await S.db.collection(c).doc(id).delete(); return; }
+  const i = S[c].findIndex(x => x.id === id); if (i >= 0) S[c].splice(i, 1);
+}
+
+/* ---------- helpers ---------- */
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const ymOf = s => (s || '').slice(0, 7);
+const shiftYm = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + '-' + pad(m); };
+const ymLabel = ym => { const [y, m] = ym.split('-'); return y + ' 年 ' + Number(m) + ' 月'; };
+const ymShort = ym => Number(ym.split('-')[1]) + '月';
+const money = n => { const v = Math.round(Number(n) || 0); return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US'); };
+const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f ? f(x) : x) || 0), 0);
+const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+const dayDiff = (a, b) => Math.abs((Date.parse(a) - Date.parse(b)) / 864e5);
+const WEEK = ['日','一','二','三','四','五','六'];
+const dayLabel = s => { const d = new Date(s + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEK[d.getDay()] + '）'; };
+
+function ruleMatches(r, merchant, amount){
+  const m = norm(merchant), p = norm(r.pattern);
+  if (!p || !m.includes(p)) return false;
+  const a = Math.abs(Number(amount) || 0), x = Number(r.amount) || 0;
+  if (r.amountOp === 'eq') return a === x;
+  if (r.amountOp === 'gt') return a > x;
+  if (r.amountOp === 'lt') return a < x;
+  return true;
+}
+function sortedRules(){
+  return [...S.rules].sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0) || ((b.amountOp ? 1 : 0) - (a.amountOp ? 1 : 0)) || norm(b.pattern).length - norm(a.pattern).length);
+}
+function classify(merchant, amount){
+  let category = null, payer = null, hit = null;
+  for (const r of sortedRules()) {
+    if (!ruleMatches(r, merchant, amount)) continue;
+    if (!hit) hit = r;
+    if (!category && r.category) category = r.category;
+    if (!payer && r.payer) payer = r.payer;
+    if (category && payer) break;
+  }
+  return hit ? { category, payer, rule: hit } : null;
+}
+
+function chFor(merchant){ const m = norm(merchant); return /蝦皮|shopee|momo|pchome|coupang|91app|shopline|綠界|藍新|paynow|kktix|可印/.test(m) ? 'online' : (/netflix|anthropic|openai|apple\.com|spotify|google/.test(m) ? 'foreign' : 'physical'); }
+
+/* ---------- bank text parsers (text copied from iPhone Live Text) ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+function toISO(s, now){
+  const m = String(s || '').match(/(?:(\d{2,4})\s*[\/\-.年]\s*)?(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  if (!m) return null;
+  now = now || new Date();
+  let y = m[1] ? Number(m[1]) : now.getFullYear(); const mo = Number(m[2]), d = Number(m[3]);
+  if (y < 1911) y += 1911;
+  if (!m[1] && mo > now.getMonth() + 1) y -= 1;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return y + '-' + pad2(mo) + '-' + pad2(d);
+}
+const numOf = s => Number(String(s).replace(/[,，\s]/g, ''));
+const instOf = s => { const m = String(s).match(/分\s*0?(\d+)\s*期之第\s*0?(\d+)\s*期/) || String(s).match(/第\s*0?(\d+)\s*\/\s*0?(\d+)\s*期/); return m ? (/分/.test(m[0]) ? { no: Number(m[2]), total: Number(m[1]) } : { no: Number(m[1]), total: Number(m[2]) }) : null; };
+/* 統一超商 is 7-11; iPhone often reads its dash as 一, so drop that too and keep the branch name */
+/* 三井奧特萊斯 (iPhone reads 井 as 南 and the dash as 一) -> the name banks use, keeping the part after it (餐飲, 停車場…) */
+const OUTLET = s => s.replace(/^\s*三[南井]奧特萊斯\s*[一－\-—–]?\s*(.*)$/, (m, rest) => 'MITSUI OUTLET PARK' + (rest ? ' ' + rest : ''));
+const cleanMerchant = s => OUTLET(String(s || '')).replace(/^\s*統一超商(?:股份有限公司)?\s*[一－\-—–]?\s*/, m => '7-11 ').replace(/\b([A-Za-z]) (?=[A-Za-z]\b)/g, '$1').replace(/\b(?:[A-Z]{1,2} )+[A-Z]{1,2}(?![A-Za-z])/g, m => m.replace(/ /g, '')).replace(/\s{2,}/g, ' ').trim();
+const lineAfter = (lines, re) => { const i = lines.findIndex(l => re.test(l)); return i >= 0 && i + 1 < lines.length ? lines[i + 1] : ''; };
+const firstDate = (s, now) => { const m = String(s).match(/\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{2,3}\/\d{1,2}\/\d{1,2}/); return m ? toISO(m[0], now) : null; };
+const SKIP_LABEL = /卡|金額|時間|日期|授權|網路|地區|期數|提醒|說明|注意|幣別|狀態|類別|編號/;
+
+/* Apple Pay: the iOS Shortcuts "Transaction" automation copies these lines for us */
+function parseApplePay(raw){
+  const c = String(raw || '').normalize('NFKC').replace(/\r/g, '');
+  if (!/apple\s*pay/i.test(c) && !(/商家\s*[:：]/.test(c) && /金額\s*[:：]/.test(c))) return null;
+  const val = re => ((c.match(re) || [])[1] || '').trim();
+  /* a one-line paste (text inputs drop line breaks) still splits at the next label */
+  const STOP = '(?=\\s*(?:商家|金額|卡片)\\s*[:：]|\\n|$)';
+  const merchant = val(new RegExp('商家\\s*[:：]\\s*(.+?)' + STOP));
+  const a = val(new RegExp('金額\\s*[:：]\\s*(.+?)' + STOP)).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+  const amount = a ? Math.round(Number(a[0])) : NaN;
+  if (!merchant || !isFinite(amount) || !amount) return null;
+  return { merchant: cleanMerchant(merchant), amount, wallet: val(new RegExp('卡片\\s*[:：]\\s*(.+?)' + STOP)) };
+}
+/* Wallet's card name -> one of my cards: a name I confirmed before wins, else a single loose name match */
+function matchWalletCard(name){
+  if (!name) return null;
+  const n = s => String(s || '').normalize('NFKC').replace(/[\s卡]|\(.*?\)|（.*?）/g, '').toLowerCase();
+  const mine = ownCards.value;
+  const hit = mine.find(c => c.walletName && c.walletName === name); if (hit) return hit;
+  const loose = mine.filter(c => { const a = n(c.name), b = n(name); return a && b && (a.includes(b) || b.includes(a) || (c.last4 && name.includes(c.last4))); });
+  return loose.length === 1 ? loose[0] : null;
+}
+
+/* one parser per bank layout; each gets one segment of text */
+const BANK_PARSERS = [
+  { name: 'LINE Pay 交易明細', test: c => /交易經由/.test(c) && /付款方式/.test(c) && /NT\$/.test(c),
+    parse(c, now){
+      const lines = c.split('\n');
+      const firstAmt = lines.findIndex(l => /^\s*NT\$/.test(l));
+      /* the title sits above the first amount; a note in brackets can wrap onto the next lines */
+      const title = lines.slice(0, firstAmt < 0 ? 2 : firstAmt).join('\n').replace(/[（(][\s\S]*?[）)]/g, '').replace(/[（(][\s\S]*$/, '');
+      const names = title.split('\n').map(s => s.trim()).filter(s => s && !/^消費|^共\d/.test(s));
+      const amts = [...c.matchAll(/NT\$\s*(-?[\d,]+)/g)];
+      return { date: firstDate(c, now) || toISO((c.match(/\d{4}\.\d{1,2}\.\d{1,2}/) || [])[0], now), merchant: names[names.length - 1] || '',
+        amount: amts.length ? numOf(amts[amts.length - 1][1]) : NaN, last4: (c.match(/\*{2,}[\s*]*(\d{4})/) || [])[1] || '', installment: instOf(c) };
+    } },
+  { name: 'Apple Pay 捷徑', test: c => !!parseApplePay(c),
+    parse(c){ const r = parseApplePay(c); const card = matchWalletCard(r.wallet); return { date: todayStr(), merchant: r.merchant, amount: r.amount, last4: card ? card.last4 : '', installment: null }; } },
+  { name: '國泰刷卡交易通知', test: c => /【刷卡交易】/.test(c) || (/卡末四碼/.test(c) && /商店名稱/.test(c)),
+    parse(c, now){
+      const val = re => (c.match(re) || [])[1] || '';
+      return { date: toISO(val(/交易時間\s*[:：]?\s*([\d\/\-.]+)/), now),
+        merchant: val(/商店名稱\s*[:：]?\s*([^\n]+)/),
+        amount: numOf(val(/(?:約\s*)?(?:NT|TWD)\s*\$?\s*(-?[\d,]+)\s*元?/)),
+        last4: val(/卡末四碼\s*[:：]?\s*(\d{4})/), installment: instOf(c) };
+    } },
+  { name: 'UBear 刷卡通知', test: c => /信用卡[^\n]{0,12}?(?:消費|交易)[^\n]{0,24}?通知/.test(c) && /(授權|交易|消費)時間/.test(c),
+    parse(c, now){
+      const lines = c.split('\n').map(s => s.trim()).filter(Boolean);
+      const amtS = (c.match(/(?:消費|交易)金額\s*[:：]?\s*(?:NT\$|TWD|新臺幣|新台幣)?\s*(-?[\d,]+)/) || c.match(/消費\s*(-?[\d,]+)\s*元/) || [])[1];
+      let merchant = (c.match(/(?:商店名稱|特店名稱|消費商店|商店|特店|商家)\s*[:：]\s*(.+)/) || [])[1] || '';
+      if (!merchant) for (const ln of lines) { if (/^[》※*•>]/.test(ln)) continue; const m = ln.match(/^([^:：]{1,10})[:：]\s*(.+)$/); if (!m || SKIP_LABEL.test(m[1])) continue; merchant = m[2]; break; }
+      return { date: toISO((c.match(/(?:授權|交易|消費)時間\s*[:：]?\s*([\d\s\/\-.年月日]+)/) || [])[1], now), merchant, amount: numOf(amtS),
+        last4: (c.match(/末四碼\s*[:：]?\s*(\d{4})/) || [])[1] || '', online: /網路消費\s*[:：]?\s*Y/i.test(c), installment: instOf(c) };
+    } },
+  { name: '永豐 LINE 刷卡通知', test: c => /刷卡通知/.test(c) && /商店\s*[:：]/.test(c) && /金額\s*[:：]/.test(c),
+    parse(c, now){
+      return { date: toISO((c.match(/時間\s*[:：]\s*([\d\/\-.]+)/) || [])[1], now), merchant: (c.match(/商店\s*[:：]\s*(.+)/) || [])[1] || '',
+        amount: numOf((c.match(/金額\s*[:：]\s*(?:TWD|NT)?\s*\$?\s*(-?[\d,]+)/) || [])[1]), last4: (c.match(/末碼\s*[:：]\s*(\d{4})/) || [])[1] || '', installment: instOf(c) };
+    } },
+  { name: '台新 Richart App 消費明細', test: c => /消費店家/.test(c) && /消費日/.test(c),
+    parse(c, now){
+      const lines = c.split('\n').map(s => s.trim()).filter(Boolean);
+      /* the shop name can sit a few lines below its label when the screen wraps into two columns */
+      const i = lines.findIndex(l => /^消費店家$/.test(l));
+      const RICH_LABEL = /^(卡別|消費日|消費時間|消費類別|消費國別|授權結果|備忘錄|設定分期)/;
+      const shop = i < 0 ? '' : (lines.slice(i + 1).find(l => !RICH_LABEL.test(l) && !/卡\s*[（(]|^[（(]\s*\d{4}\s*[）)]$|^\d{4}[\/\-.]\d{1,2}|^\d+時/.test(l)) || '');
+      return { date: firstDate(c, now), merchant: shop, amount: numOf((c.match(/\$\s*(-?[\d,]+)/) || [])[1]),
+        last4: (c.match(/[（(]\s*(\d{4})\s*[）)]/) || [])[1] || '', installment: instOf(c) };
+    } },
+  { name: '銀行 App 消費明細（末四碼／入帳起息日）', test: c => /末四碼\s*\n\s*\d{4}/.test(c) && /入帳起息日/.test(c),
+    parse(c, now){
+      const lines = c.split('\n').map(s => s.trim()).filter(Boolean);
+      const di = lines.findIndex(l => /^\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}$/.test(l));
+      const amts = [...c.matchAll(/(?:TWD|NT\$)\s*(-?[\d,]+)/g)];
+      return { date: di >= 0 ? toISO(lines[di], now) : null, merchant: di >= 0 ? lines[di + 1] : '', amount: amts.length ? numOf(amts[amts.length - 1][1]) : NaN,
+        last4: (c.match(/末四碼\s*\n\s*(\d{4})/) || [])[1] || '', installment: instOf(c) };
+    } }
+];
+/* a pasted block may hold several screenshots: cut it at each layout's opening words */
+const SEGMENT_START = /(?=【Apple\s*Pay】|信用卡[^\n]{0,12}?(?:消費|交易)[^\n]{0,24}?通知|^刷卡通知$|^消費明細$|【刷卡交易】)/m;
+
+function parseStatementLines(text, now){
+  const re = /^((?:\d{2,4}\/)?\d{1,2}\/\d{1,2})\s+(?:((?:\d{2,4}\/)?\d{1,2}\/\d{1,2})\s+)?(?:\d{4}\s+)?(.+?)\s+(?:TWD\s+)?(-?[\d,]+)\s*[A-Z]?$/;
+  const rows = [];
+  text.split(/\n+/).forEach(ln => {
+    const m = ln.trim().match(re); if (!m) return;
+    const amount = numOf(m[4]); if (!isFinite(amount) || amount === 0) return;
+    const merchant = m[3].replace(/\s+(?:TWD|USD|JPY)\s+[\d,.]+$/, '').replace(/\s+[A-Z]{2}\s+[A-Z][A-Z ]+\s+\d{1,2}\/\d{1,2}.*$/, '').trim();
+    if (!merchant || /合計|小計|應繳|本期|未到期/.test(merchant)) return;
+    rows.push({ date: toISO(m[1], now), merchant, amount, installment: instOf(merchant) });
+  });
+  return rows;
+}
+function parseBankText(raw, now){
+  const text = String(raw || '').normalize('NFKC').replace(/\r/g, '');
+  const found = [], formats = new Set();
+  /* LINE Pay screens start with the shop name, so cut after each one's closing amount instead */
+  const CUT = '\u2063CUT\u2063';
+  text.replace(/(實際支付金額(?:\s*\n\s*NT\$\s*[\d,]+)+)/g, '$1' + CUT).replace(/(^消費類別[ \t]*\n[^\n]+)/gm, '$1' + CUT).replace(/^([^\n$]{1,12}\n\$\s*[\d,]+[ \t]*\n(?:設定分期[^\n]*\n)?消費店家)/gm, CUT + '$1').split(CUT).flatMap(x => x.split(SEGMENT_START)).forEach(seg => {
+    const p = BANK_PARSERS.find(b => b.test(seg)); if (!p) return;
+    const r = p.parse(seg, now); r.merchant = cleanMerchant(r.merchant);
+    if (r.merchant && isFinite(r.amount) && r.amount !== 0) { found.push(r); formats.add(p.name); }
+  });
+  if (found.length) {
+    const groups = {}; found.forEach(r => { (groups[r.last4] = groups[r.last4] || []).push(r); });
+    return { format: [...formats].join('、'), groups: Object.entries(groups).map(([last4, rows]) => ({ last4, rows })) };
+  }
+  const rows = parseStatementLines(text, now);
+  const last4 = (text.match(/末四碼\s*[:：]?\s*(\d{4})/) || text.match(/卡號\s*[:：]?\s*[\dXx\*\-]*?(\d{4})\s*[（(]/) || [])[1] || '';
+  const total = (text.match(/(?:本期(?:消費|合計|應繳(?:總)?金額)|應繳金額合計)\s*[:：]?\s*(?:TWD)?\s*(-?[\d,]+)/) || [])[1];
+  return { format: rows.length ? '帳單明細' : '', groups: rows.length ? [{ last4, rows, statementTotal: total ? numOf(total) : null }] : [] };
+}
+
+/* ---------- shared form component ---------- */
+const TxFields = {
+  props: ['f', 'pfx'],
+  setup(props){
+    const cats = computed(() => [...S.cats].sort((a, b) => (a.order || 0) - (b.order || 0)));
+    const cards = computed(() => { const own = ownCards.value; const cur = String(props.f.pay || '').startsWith('card:') ? S.cards.find(c => c.id === props.f.pay.slice(5)) : null; return cur && !own.includes(cur) ? [...own, Object.assign({}, cur, { name: nameOf(cur.owner || 'a') + '的卡', last4: '' })] : own; });
+    const merchants = computed(() => { const seen = []; [...visibleTx.value].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(t => { if (t.merchant && t.amount > 0 && t.category !== '回饋' && t.kind !== 'settle' && !seen.includes(t.merchant) && seen.length < 30) seen.push(t.merchant); }); return seen; });
+    const recent = computed(() => merchants.value.slice(0, 5));
+    const G = GROUP;
+    function payerFromPay(){ const p = String(props.f.pay || ''); return p.startsWith('card:') ? cardOwner(p.slice(5)) : meKey.value; }
+    function auto(){
+      const r = classify(props.f.merchant, props.f.amount);
+      if (!r) return;
+      if (!props.f.catTouched && r.category) props.f.category = r.category;
+      if (!props.f.payerTouched && r.payer) props.f.payer = r.payer === 'company' ? 'company' : payerFromPay();
+      if (props.f.payer === 'company' && !props.f.catTouched && hasCompanyCat()) props.f.category = COMPANY_CAT;
+    }
+    watch(() => props.f.pay, () => { if (!props.f.payerTouched && props.f.payer !== 'company') props.f.payer = payerFromPay(); });
+    const hasCompanyCat = () => S.cats.some(c => c.name === COMPANY_CAT);
+    function pickCat(n){
+      const was = props.f.category; props.f.category = n; props.f.catTouched = true;
+      if (n === COMPANY_CAT) { props.f.payer = 'company'; props.f.payerTouched = true; }
+      else if (was === COMPANY_CAT && props.f.payer === 'company') props.f.payer = payerFromPay();
+    }
+    function pickPayer(p){
+      props.f.payer = p; props.f.payerTouched = true;
+      if (p === 'company' && hasCompanyCat()) { props.f.category = COMPANY_CAT; props.f.catTouched = true; }
+      else if (p !== 'company' && props.f.category === COMPANY_CAT) { props.f.category = ''; props.f.catTouched = false; auto(); }
+    }
+    function useMerchant(m){ props.f.merchant = m; auto(); }
+    const dot = c => ({ '--dot': 'var(--c' + (c.color || 13) + ')' });
+    const amt = computed(() => Number(String(props.f.amount).replace(/[,\s]/g, '')) || 0);
+    const preview = computed(() => { const t = { amount: amt.value, payer: props.f.payer, split: props.f.split }; const s = sharesOf(t); return s; });
+    const money2 = n => '$' + (Math.round(n * 10) / 10).toLocaleString('en-US');
+    return { cats, cards, merchants, recent, auto, pickCat, pickPayer, useMerchant, dot, G, SPLIT, preview, money2, amt };
+  },
+  template: `
+  <div class="fields">
+    <label class="fld amt"><span>金額（NT$）{{ f.kind==='installment' ? '・每期金額' : '' }}</span>
+      <input :id="pfx+'-amount'" inputmode="decimal" v-model="f.amount" placeholder="0" @input="auto" autocomplete="off"></label>
+    <div class="fld">
+      <label class="fld"><span>商家／說明</span>
+        <input :id="pfx+'-merchant'" type="text" v-model="f.merchant" @input="auto" :list="pfx+'-mlist'" placeholder="例如：全聯、加油、午餐" autocomplete="off"></label>
+      <datalist :id="pfx+'-mlist'"><option v-for="m in merchants" :value="m"></option></datalist>
+      <div class="chips" v-if="recent.length && !f.merchant">
+        <button type="button" class="chip small" v-for="m in recent" @click="useMerchant(m)">{{ m }}</button>
+      </div>
+    </div>
+    <div class="fld"><span class="lbl">分類</span>
+      <div class="chips">
+        <button type="button" v-for="c in cats" :key="c.id" class="chip" :class="{on: f.category===c.name}" @click="pickCat(c.name)"><i class="dot" :style="dot(c)"></i>{{ c.name }}</button>
+      </div>
+    </div>
+    <div class="row2">
+      <label class="fld"><span>付款方式</span>
+        <select :id="pfx+'-pay'" v-model="f.pay">
+          <option v-for="c in cards" :value="'card:'+c.id">{{ c.name }}{{ c.last4 ? ' ••'+c.last4 : '' }}</option>
+          <option value="cash">現金</option><option value="transfer">轉帳</option><option value="epay">電子支付</option>
+        </select></label>
+      <label class="fld"><span>日期</span><input :id="pfx+'-date'" type="date" v-model="f.date"></label>
+    </div>
+    <div class="fld"><span class="lbl">誰付的</span>
+      <div class="seg co"><button type="button" :class="{on:f.payer==='a'}" @click="pickPayer('a')">{{ G.a.name }}</button><button type="button" :class="{on:f.payer==='b'}" @click="pickPayer('b')">{{ G.b.name }}</button><button type="button" class="c" :class="{on:f.payer==='company'}" @click="pickPayer('company')">公司</button></div>
+    </div>
+    <div class="fld" v-if="f.payer!=='company'"><span class="lbl">分帳</span>
+      <div class="chips">
+        <button type="button" v-for="(v,k) in SPLIT" :key="k" class="chip" :class="{on:f.split.mode===k}" @click="f.split.mode=k">{{ v }}</button>
+      </div>
+      <div class="row2" v-if="f.split.mode==='ratio'">
+        <label class="fld"><span>{{ G.a.name }} 負擔 %</span><input :id="pfx+'-ra'" inputmode="numeric" v-model="f.split.ratioA" class="num"></label>
+        <div class="fld"><span class="lbl">{{ G.b.name }} 負擔 %</span><div class="num" style="padding:10px 0">{{ 100 - (Number(f.split.ratioA)||0) }}</div></div>
+      </div>
+      <div class="row2" v-if="f.split.mode==='deduct'">
+        <label class="fld"><span>先扣 {{ G.a.name }} 自己的</span><input :id="pfx+'-da'" inputmode="decimal" v-model="f.split.deductA" class="num" placeholder="0"></label>
+        <label class="fld"><span>先扣 {{ G.b.name }} 自己的</span><input :id="pfx+'-db'" inputmode="decimal" v-model="f.split.deductB" class="num" placeholder="0"></label>
+      </div>
+      <div class="row2" v-if="f.split.mode==='exact'">
+        <label class="fld"><span>{{ G.a.name }} 負擔金額</span><input :id="pfx+'-ea'" inputmode="decimal" v-model="f.split.exactA" class="num" placeholder="0"></label>
+        <div class="fld"><span class="lbl">{{ G.b.name }} 負擔</span><div class="num" style="padding:10px 0">{{ money2(Math.max(0, amt - (Number(f.split.exactA)||0))) }}</div></div>
+      </div>
+      <div class="small muted" v-if="amt">{{ G.a.name }} {{ money2(preview.a) }}・{{ G.b.name }} {{ money2(preview.b) }}</div>
+    </div>
+    <div class="fld"><span class="lbl">這筆是</span>
+      <div class="seg"><button type="button" :class="{on:f.kind==='none'}" @click="f.kind='none'">一般消費</button><button type="button" :class="{on:f.kind==='installment'}" @click="f.kind='installment'">分期</button><button type="button" :class="{on:f.kind==='subscription'}" @click="f.kind='subscription'">訂閱／年費</button></div>
+      <div class="row2" v-if="f.kind==='installment'">
+        <label class="fld"><span>總期數</span><input :id="pfx+'-it'" inputmode="numeric" v-model="f.instTotal" class="num" placeholder="例如 3"></label>
+        <label class="fld"><span>這是第幾期</span><input :id="pfx+'-in'" inputmode="numeric" v-model="f.instNo" class="num" placeholder="1"></label>
+      </div>
+      <div class="seg" v-if="f.kind==='subscription'"><button type="button" :class="{on:f.subCycle==='monthly'}" @click="f.subCycle='monthly'">每月</button><button type="button" :class="{on:f.subCycle==='yearly'}" @click="f.subCycle='yearly'">每年</button></div>
+      <div class="small muted" v-if="f.kind!=='none'">會自動加到「分期與訂閱」，同名的會更新進度。</div>
+    </div>
+    <label class="fld"><span>備註</span><input :id="pfx+'-note'" type="text" v-model="f.note" placeholder="選填"></label>
+  </div>`
+};
+
+/* ---------- app ---------- */
+const App = {
+  components: { TxFields },
+  setup(){
+    const route = ref((location.hash || '').replace('#', ''));
+    window.addEventListener('hashchange', () => { route.value = (location.hash || '').replace('#', ''); window.scrollTo(0, 0); });
+    const go = r => { if ((location.hash || '').replace('#', '') === r) { route.value = r; return; } location.hash = r; };
+    const back = () => { if (history.length > 1) history.back(); else go(''); };
+
+    const ym = ref(ymOf(todayStr()));
+    let ymAuto = false;
+    watch(() => visibleTx.value.length, () => {
+      if (ymAuto || !visibleTx.value.length) return;
+      ymAuto = true;
+      if (!visibleTx.value.some(t => ymOf(t.date) === ym.value)) ym.value = visibleTx.value.map(t => ymOf(t.date)).sort().pop();
+    }, { immediate: true });
+
+    /* toast */
+    const toast = reactive({ msg: '', label: '', fn: null, t: 0 });
+    function say(msg, label, fn){ toast.msg = msg; toast.label = label || ''; toast.fn = fn || null; clearTimeout(toast.t); toast.t = setTimeout(() => { toast.msg = ''; }, label ? 6000 : 2600); }
+    async function safe(p, ok){ try { await p; if (ok) say(ok); return true; } catch (e) { say(e && e.code === 'quota_exceeded' ? '資料庫已滿，請先刪除一些舊資料' : '沒有存成功（' + (e && e.code || '連線問題') + '），請再試一次'); return false; } }
+
+    /* lookups */
+    const catsSorted = computed(() => [...S.cats].sort((a, b) => (a.order || 0) - (b.order || 0)));
+    const catByName = computed(() => Object.fromEntries(S.cats.map(c => [c.name, c])));
+    const cardById = computed(() => Object.fromEntries(S.cards.map(c => [c.id, c])));
+    const cardsSorted = ownCards;
+    const dotOf = name => ({ '--dot': 'var(--c' + ((catByName.value[name] || {}).color || 13) + ')' });
+    const confirmed = computed(() => visibleTx.value.filter(t => t.status !== 'pending' && t.kind !== 'settle'));
+    const pending = computed(() => visibleTx.value.filter(t => t.status === 'pending'));
+    const inMonth = (m) => confirmed.value.filter(t => ymOf(t.date) === m);
+    const payLabel = t => t.cardId ? ((cardById.value[t.cardId] || {}).owner || 'a') !== meKey.value ? nameOf(cardOwner(t.cardId)) + '的卡' : ((cardById.value[t.cardId] || {}).name || '卡片') : ({ cash: '現金', transfer: '轉帳', epay: '電子支付' }[t.paymentMethod] || '');
+
+    /* scope: whose spending we look at — one person's share, or the two together */
+    const scope = ref('');
+    watch(meKey, k => { if (!scope.value) scope.value = k; }, { immediate: true });
+    const scopeLabel = computed(() => scope.value === 'all' ? '共同開銷' : nameOf(scope.value));
+    const shareIn = (t, sc) => { if (payerOf(t) === 'company') return 0; if (sc === 'all') return isShared(t) ? Number(t.amount) || 0 : 0; return sharesOf(t)[sc] || 0; };
+    const companyIn = (t, sc) => payerOf(t) === 'company' && sc !== 'all' && (cardOwner(t.cardId) === sc || t.createdBy === sc) ? Number(t.amount) || 0 : 0;
+
+    /* overview numbers */
+    function monthStats(m, sc){
+      sc = sc || scope.value;
+      const list = inMonth(m);
+      return {
+        net: sum(list, t => shareIn(t, sc)),
+        company: sum(list, t => companyIn(t, sc)),
+        reward: sum(list.filter(t => t.category === '回饋'), t => shareIn(t, sc)),
+        count: list.length
+      };
+    }
+    const cur = computed(() => monthStats(ym.value));
+    const prev = computed(() => monthStats(shiftYm(ym.value, -1)));
+    const deltaPct = computed(() => prev.value.net && prev.value.count >= 10 ? Math.round((cur.value.net - prev.value.net) / prev.value.net * 100) : null);
+    const byCat = computed(() => {
+      const map = {};
+      inMonth(ym.value).filter(t => t.category !== '回饋').forEach(t => { const v = shareIn(t, scope.value); if (v) map[t.category || '其他'] = (map[t.category || '其他'] || 0) + v; });
+      const rows = Object.entries(map).map(([name, v]) => ({ name, v, budget: scope.value === 'all' ? 0 : Number((catByName.value[name] || {}).budget) || 0 })).sort((a, b) => b.v - a.v);
+      const max = Math.max(1, ...rows.map(r => Math.max(r.v, r.budget)));
+      return rows.map(r => Object.assign(r, { w: Math.max(2, r.v / max * 100) }));
+    });
+    const trend = computed(() => {
+      const months = []; for (let i = 2; i >= 0; i--) months.push(shiftYm(ym.value, -i));
+      const vals = months.map(m => { const st = monthStats(m); return { m, v: st.net, c: st.company }; });
+      const max = Math.max(1, ...vals.map(x => x.v + x.c));
+      return { vals, max };
+    });
+
+    /* who owes whom, across all time */
+    /* Balance comes only from split entries that have not been settled yet. A settlement marks the
+       exact entries it paid off (settledBy), so deleting or editing old entries can never leave a
+       settlement pointing at money that no longer exists. Settlement records themselves are history. */
+    const openSplits = computed(() => S.tx.filter(t => t.status !== 'pending' && t.kind !== 'settle' && !t.settledBy && payerOf(t) !== 'company' && isShared(t)));
+    const balance = computed(() => {
+      const net = { a: 0, b: 0 };
+      openSplits.value.forEach(t => {
+        const amt = Number(t.amount) || 0, p = payerOf(t); if (net[p] === undefined) return;
+        const sh = sharesOf(t); net[p] += amt; net.a -= sh.a; net.b -= sh.b;
+      });
+      const v = Math.round(net.a);
+      return v > 0 ? { from: 'b', to: 'a', amount: v, n: openSplits.value.length } : v < 0 ? { from: 'a', to: 'b', amount: -v, n: openSplits.value.length } : null;
+    });
+    const lastSettle = computed(() => S.tx.filter(t => t.kind === 'settle' && Array.isArray(t.txIds)).sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''))[0] || null);
+    const settleArm = ref(false);
+    async function settleUp(){
+      const b = balance.value; if (!b) return;
+      if (!settleArm.value) { settleArm.value = true; return; }
+      settleArm.value = false;
+      const sid = newId('s'); const covered = openSplits.value.map(t => t.id);
+      const ok = await safe(put('tx', sid, { txIds: covered, kind: 'settle', payer: b.from, settleTo: b.to, amount: b.amount, date: todayStr(), merchant: '分帳結清', category: '結清', status: 'confirmed', source: 'manual', createdBy: meKey.value, createdAt: new Date().toISOString() }));
+      if (!ok) return;
+      try { for (const id of covered) { const t = S.tx.find(x => x.id === id); if (t) await put('tx', id, Object.assign({}, t, { settledBy: sid })); } }
+      catch (e) { say('結清只記到一半，請按「復原」後再試一次', '復原', () => undoSettle(sid)); return; }
+      say('已結清 ' + covered.length + ' 筆，' + money(b.amount), '復原', () => undoSettle(sid));
+    }
+    async function undoSettle(sid){
+      try {
+        for (const t of S.tx.filter(x => x.settledBy === sid)) { const body = Object.assign({}, t); delete body.settledBy; await put('tx', t.id, body); }
+        await del('tx', sid); say('已復原這次結清');
+      } catch (e) { say('復原沒有完成，請再試一次'); }
+    }
+    const undoArm = ref(false);
+    async function undoLast(){ if (!undoArm.value) { undoArm.value = true; return; } undoArm.value = false; if (lastSettle.value) await undoSettle(lastSettle.value.id); }
+    const settledInfo = t => { const s = t && t.settledBy ? S.tx.find(x => x.id === t.settledBy) : null; return s ? s.date : (t && t.settledBy ? '之前' : ''); };
+    const recentTx = computed(() => [...inMonth(ym.value)].filter(t => scope.value === 'all' || shareIn(t, scope.value) || companyIn(t, scope.value)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 6));
+
+    function nextDue(c){
+      if (!c.dueDay) return null;
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      let d = new Date(now.getFullYear(), now.getMonth(), Math.min(c.dueDay, 28));
+      const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      d = new Date(now.getFullYear(), now.getMonth(), Math.min(c.dueDay, dim));
+      if (d < now) { const dim2 = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate(); d = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(c.dueDay, dim2)); }
+      return { date: (d.getMonth() + 1) + '/' + d.getDate(), days: Math.round((d - now) / 864e5) };
+    }
+    function periodOf(c){
+      if (!c.statementDay) return { from: ym.value + '-01', to: ym.value + '-31', label: ymLabel(ym.value) + '（未設結帳日，依月份）' };
+      const now = new Date(); const sd = c.statementDay;
+      let end = new Date(now.getFullYear(), now.getMonth(), sd); if (end < now) end = new Date(now.getFullYear(), now.getMonth() + 1, sd);
+      const start = new Date(end.getFullYear(), end.getMonth() - 1, sd + 1);
+      const f = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      return { from: f(start), to: f(end), label: (start.getMonth() + 1) + '/' + start.getDate() + '–' + (end.getMonth() + 1) + '/' + end.getDate() };
+    }
+    const cardSpend = c => { const p = periodOf(c); return sum(confirmed.value.filter(t => t.cardId === c.id && t.date >= p.from && t.date <= p.to && t.category !== '回饋'), t => t.amount); };
+    const dueSoon = computed(() => ownCards.value.map(c => ({ c, due: nextDue(c) })).filter(x => x.due && x.due.days <= 10).sort((a, b) => a.due.days - b.due.days));
+    const cardsWithoutDue = computed(() => ownCards.value.filter(c => !c.dueDay).length);
+
+    /* recurring */
+    const installments = computed(() => S.recurring.filter(r => r.kind === 'installment'));
+    const subs = computed(() => S.recurring.filter(r => r.kind === 'subscription'));
+    const fixedMonthly = computed(() => sum(installments.value.filter(r => (r.paid || 0) < (r.total || 0)), r => r.amount) + sum(subs.value.filter(r => r.active !== false), r => r.cycle === 'yearly' ? r.amount / 12 : r.amount));
+
+    /* ---------- add / edit form ---------- */
+    const myCards = ownCards;
+    const blankForm = () => { const c = myCards.value[0] || cardsSorted.value[0]; return { amount: '', merchant: '', category: '', pay: c ? 'card:' + c.id : 'cash', date: todayStr(), payer: c ? cardOwner(c.id) : meKey.value, split: { mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, kind: 'none', instTotal: '', instNo: '1', subCycle: 'monthly', note: '', catTouched: false, payerTouched: false }; };
+    const addForm = reactive(blankForm());
+    watch(() => S.cards.length, (n, o) => { if (n && !o && addForm.pay === 'cash' && !addForm.amount) Object.assign(addForm, blankForm()); });
+    const fromTx = t => { const r = t.recurringId ? S.recurring.find(x => x.id === t.recurringId) : null; return { amount: String(t.amount), merchant: t.merchant || '', category: t.category || '', pay: t.cardId ? 'card:' + t.cardId : (t.paymentMethod || 'cash'), date: t.date || todayStr(), payer: payerOf(t), split: Object.assign({ mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, t.split || {}), kind: t.installment && t.installment.total ? 'installment' : (r && r.kind === 'subscription' ? 'subscription' : 'none'), instTotal: t.installment && t.installment.total ? String(t.installment.total) : '', instNo: t.installment && t.installment.no ? String(t.installment.no) : '1', subCycle: r && r.cycle || 'monthly', note: t.note || '', catTouched: true, payerTouched: true }; };
+    const num = v => Number(String(v === undefined || v === null ? '' : v).replace(/[,\s]/g, '')) || 0;
+    const toTx = f => { const isCard = String(f.pay).startsWith('card:'); const sp = f.payer === 'company' ? { mode: 'none' } : { mode: f.split.mode, ratioA: num(f.split.ratioA), deductA: num(f.split.deductA), deductB: num(f.split.deductB), exactA: num(f.split.exactA) };
+      return { amount: num(f.amount), merchant: (f.merchant || '').trim(), category: f.category || '其他', cardId: isCard ? f.pay.slice(5) : null, paymentMethod: isCard ? 'card' : f.pay, date: f.date || todayStr(), payer: f.payer, split: sp, installment: f.kind === 'installment' && num(f.instTotal) ? { no: num(f.instNo) || 1, total: num(f.instTotal) } : null, note: (f.note || '').trim() }; };
+    /* an installment or subscription entered in the form keeps the recurring list up to date */
+    async function linkRecurring(body, f){
+      if (f.kind === 'none' || !body.merchant) return null;
+      const same = S.recurring.find(r => r.kind === f.kind && norm(r.name) === norm(body.merchant));
+      if (f.kind === 'installment') {
+        const total = num(f.instTotal); if (!total) return null; const no = num(f.instNo) || 1;
+        if (same) { await put('recurring', same.id, Object.assign({}, same, { amount: body.amount, total, paid: Math.max(same.paid || 0, no), cardId: body.cardId || same.cardId || null })); return same.id; }
+        const id = newId('p'); await put('recurring', id, { kind: 'installment', name: body.merchant, amount: body.amount, total, paid: no, cardId: body.cardId || null }); return id;
+      }
+      if (same) { if (same.active === false || same.amount !== body.amount || same.cycle !== f.subCycle) await put('recurring', same.id, Object.assign({}, same, { active: true, amount: body.amount, cycle: f.subCycle })); return same.id; }
+      const id = newId('p'); await put('recurring', id, { kind: 'subscription', name: body.merchant, amount: body.amount, cycle: f.subCycle, active: true, cardId: body.cardId || null }); return id;
+    }
+    const addValid = computed(() => Number(String(addForm.amount).replace(/[,\s]/g, '')) !== 0 && !isNaN(Number(String(addForm.amount).replace(/[,\s]/g, ''))));
+    const apBox = ref(''), apMsg = ref(null); let apWallet = '';
+    function fillFromApplePay(text){
+      const r = parseApplePay(text); if (!r) return false;
+      const card = matchWalletCard(r.wallet);
+      Object.assign(addForm, blankForm(), { merchant: r.merchant, amount: String(r.amount), date: todayStr() });
+      if (card) { addForm.pay = 'card:' + card.id; addForm.payer = cardOwner(card.id); }
+      const c = classify(r.merchant, r.amount);
+      if (c && c.category) addForm.category = c.category;
+      if (c && c.payer === 'company') addForm.payer = 'company';
+      if (addForm.payer === 'company' && S.cats.some(x => x.name === COMPANY_CAT)) addForm.category = COMPANY_CAT;
+      apWallet = card ? '' : r.wallet;
+      apMsg.value = { ok: true, text: '已填好：' + r.merchant + ' ' + money(r.amount) + (card ? '，' + card.name : r.wallet ? '，找不到「' + r.wallet + '」是哪張卡，請在下面選一次，之後會記住' : '') + '。確認分類後按「儲存這筆」。' };
+      return true;
+    }
+    function onAddPaste(e){
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!parseApplePay(text)) { if (e.target && e.target.id === 'ap-paste') { e.preventDefault(); apMsg.value = { ok: false, text: '這段不是 Apple Pay 捷徑的內容。捷徑要複製「商家：」「金額：」「卡片：」三行。' }; } return; }
+      e.preventDefault(); apBox.value = ''; fillFromApplePay(text);
+    }
+    watch(apBox, v => { if (v && parseApplePay(v)) { fillFromApplePay(v); apBox.value = ''; } });
+    async function saveAdd(){
+      if (!addValid.value) return;
+      const body = Object.assign(toTx(addForm), { status: 'confirmed', source: 'manual', channel: 'physical', createdBy: meKey.value, createdAt: new Date().toISOString() });
+      try { body.recurringId = await linkRecurring(body, addForm); } catch (e) { body.recurringId = null; }
+      const ok = await safe(put('tx', newId('t'), body));
+      if (ok && apWallet && String(body.cardId || '')) { const c = S.cards.find(x => x.id === body.cardId); if (c) { try { await put('cards', c.id, Object.assign({}, c, { walletName: apWallet })); } catch (e) {} } }
+      if (ok) { apWallet = ''; apMsg.value = null; }
+      if (ok) { const keepPay = addForm.pay, keepDate = addForm.date; Object.assign(addForm, blankForm(), { pay: keepPay, date: keepDate, payer: String(keepPay).startsWith('card:') ? cardOwner(keepPay.slice(5)) : meKey.value }); say('已記一筆 ' + money(body.amount) + (body.recurringId ? '，已更新分期與訂閱' : '')); }
+    }
+
+    const sheet = reactive({ kind: '', tx: null, f: null, arm: false, card: null, cf: null });
+    /* keep the page behind an open sheet from scrolling along with it */
+    watch(() => sheet.kind, k => { document.documentElement.style.overflow = k ? 'hidden' : ''; });
+    function openTx(t){ sheet.kind = 'tx'; sheet.tx = t; sheet.f = reactive(fromTx(t)); sheet.arm = false; }
+    function closeSheet(){ sheet.kind = ''; sheet.tx = null; sheet.f = null; sheet.card = null; sheet.cf = null; sheet.arm = false; }
+    async function saveEdit(){
+      const t = sheet.tx; const body = Object.assign({}, t, toTx(sheet.f)); delete body.id; delete body.oneOff;
+      const wasPending = t.status === 'pending'; if (wasPending) { body.status = 'confirmed'; body.dupOf = null; }
+      if (sheet.f.kind === 'none') body.recurringId = null;
+      else if (!t.recurringId) { try { body.recurringId = await linkRecurring(body, sheet.f); } catch (e) {} }
+      const catChanged = body.category !== t.category; const merchant = body.merchant;
+      const ok = await safe(put('tx', t.id, body));
+      if (!ok) return;
+      closeSheet();
+      if (catChanged && merchant) say('已更新。以後「' + merchant + '」都分到' + body.category + '？', '存成規則', () => learnRule(merchant, body.category));
+      else say(wasPending ? '已入帳' : '已更新');
+    }
+    async function learnRule(merchant, category){
+      await safe(put('rules', newId('r'), { pattern: merchant, amountOp: '', amount: 0, category, payer: '', priority: 100, origin: 'learned' }), '已新增規則');
+    }
+    async function delTx(){
+      if (!sheet.arm) { sheet.arm = true; return; }
+      const id = sheet.tx.id; closeSheet(); await safe(del('tx', id), '已刪除');
+    }
+    async function confirmOne(t){ await safe(put('tx', t.id, Object.assign({}, t, { status: 'confirmed', dupOf: null }))); }
+
+    /* ---------- transactions page ---------- */
+    const flt = reactive({ q: '', payer: 'all', cat: '', card: '' });
+    const txList = computed(() => {
+      const q = norm(flt.q);
+      return [...inMonth(ym.value)].filter(t => (flt.payer === 'all' || payerOf(t) === flt.payer)
+        && (!flt.cat || t.category === flt.cat) && (!flt.card || (flt.card === 'none' ? !t.cardId : t.cardId === flt.card)) && (!q || norm(t.merchant + t.note).includes(q)))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+    });
+    const txGroups = computed(() => { const g = []; txList.value.forEach(t => { const last = g[g.length - 1]; if (last && last.date === t.date) last.items.push(t); else g.push({ date: t.date, items: [t] }); }); g.forEach(x => x.total = sum(x.items, t => t.amount)); return g; });
+
+    /* ---------- inbox / screenshot import ---------- */
+    const imp = reactive({ busy: 0, msgs: [], over: false, sample: undefined, images: false });
+    (async () => {
+      imp.sample = null; imp.images = false;
+    })();
+    function promptFor(){
+      const d = new Date();
+      return '這是一張台灣信用卡帳單或刷卡消費紀錄的截圖。今天是 ' + todayStr() + '。\n'
+        + '請把截圖中的每一筆交易列出來，只回傳一個 JSON 物件，不要其他文字：\n'
+        + '{"cardLast4": "卡號末四碼或 null", "statementTotal": 本期合計數字或 null, "transactions": [{"date": "YYYY-MM-DD", "merchant": "商家名稱原文", "amount": 數字, "installment": {"no": 2, "total": 3} 或 null, "category": "分類"}]}\n'
+        + '規則：\n- 日期用「消費日」；民國年加 1911；只有月/日時年份用 ' + d.getFullYear() + '，若該月份晚於本月則用前一年。分期款若消費日很早，改用入帳日。\n'
+        + '- 回饋、折抵、退款寫成負數。國外交易服務費要列為一筆。\n'
+        + '- 「本期合計」「未到期分期金額」「應繳總額」這類說明列不是交易，不要列入。\n'
+        + '- category 從這些挑一個：' + S.cats.map(c => c.name).join('、') + '。\n'
+        + '- 看不清楚的欄位填 null，不要猜。';
+    }
+    async function importFiles(files){
+      const list = [...(files || [])].filter(f => /^image\//.test(f.type));
+      if (!list.length) return;
+      if (!imp.sample || !imp.images) { say('這個畫面目前無法辨識圖片'); return; }
+      for (const file of list) {
+        imp.busy++;
+        const msg = reactive({ name: file.name || '截圖', state: '辨識中…' }); imp.msgs.unshift(msg);
+        try {
+          const out = await imp.sample.json(promptFor(), { images: [file] });
+          const rows = Array.isArray(out && out.transactions) ? out.transactions : [];
+          const last4 = out && out.cardLast4 ? String(out.cardLast4).replace(/\D/g, '').slice(-4) : '';
+          const st = out && isFinite(Number(out.statementTotal)) && out.statementTotal !== null ? Number(out.statementTotal) : null;
+          const r = await savePending(rows, last4, { fileName: file.name || '', statementTotal: st, source: 'screenshot' });
+          msg.state = r.n ? '辨識出 ' + r.n + ' 筆，共 ' + money(r.total) + (r.dups ? '，其中 ' + r.dups + ' 筆可能重複' : '') + '，已放到下方待確認' : '沒有找到交易，換一張比較清楚的截圖試試';
+          if (r.n) autoClear(msg);
+        } catch (e) {
+          const c = e && e.code;
+          msg.state = c === 'not_granted' ? '沒有允許這個頁面使用 Claude，無法辨識' : c === 'rate_limited' ? '使用太頻繁，稍後再試' : c === 'image_rejected' ? '圖片格式或大小不支援' : c === 'invalid_json' ? '看不懂這張截圖的內容，換一張試試' : '辨識失敗（' + (c || '未知錯誤') + '）';
+        } finally { imp.busy--; }
+      }
+    }
+    async function savePending(rows, last4, meta){
+      const card = last4 ? S.cards.find(c => c.last4 === last4) : null;
+      const importId = newId('i');
+      let total = 0, n = 0, dups = 0;
+      for (const r of rows) {
+        const amount = Number(r && r.amount); if (!r || !r.merchant || !isFinite(amount) || amount === 0) continue;
+        const merchant = String(r.merchant).trim(); const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') ? r.date : todayStr();
+        const hit = classify(merchant, amount);
+        let category = hit && hit.category || (S.cats.some(c => c.name === r.category) ? r.category : '其他');
+        if (hit && hit.payer === 'company' && S.cats.some(c => c.name === COMPANY_CAT)) category = COMPANY_CAT;
+        let payer = hit && hit.payer === 'company' ? 'company' : (card ? cardOwner(card.id) : meKey.value);
+        if (category === COMPANY_CAT) payer = 'company';
+        const dup = visibleTx.value.find(t => t.importId !== importId && t.kind !== 'settle' && Number(t.amount) === amount && (t.cardId || null) === (card ? card.id : null) && t.date && dayDiff(t.date, date) <= 3);
+        if (dup) dups++;
+        const inst = r.installment && r.installment.total ? { no: Number(r.installment.no) || null, total: Number(r.installment.total) || null } : null;
+        await put('tx', newId('t'), { date, merchant, amount, category, payer, cardId: card ? card.id : null, paymentMethod: 'card', channel: r.online ? 'online' : chFor(merchant), status: 'pending', source: meta.source, createdBy: meKey.value, importId, installment: inst, split: { mode: 'none' }, note: '', dupOf: dup ? dup.id : null, createdAt: new Date().toISOString() });
+        total += amount; n++;
+      }
+      if (n) await put('imports', importId, { createdAt: new Date().toISOString(), fileName: meta.fileName || '', count: n, total, statementTotal: meta.statementTotal == null ? null : meta.statementTotal, cardLast4: last4 || null, cardId: card ? card.id : null, dups, source: meta.source });
+      return { n, total, dups, card };
+    }
+    /* text copied from the iPhone (Live Text): parsed on the page, no AI */
+    const txt = reactive({ value: '', busy: false });
+    function autoClear(m){ setTimeout(() => { const i = imp.msgs.indexOf(m); if (i >= 0) imp.msgs.splice(i, 1); }, 3500); }
+    async function importText(){
+      const raw = txt.value.trim(); if (!raw || txt.busy) return;
+      const res = parseBankText(raw);
+      if (!res.groups.length) { imp.msgs.unshift({ name: '貼上的文字', state: '看不懂這個格式，沒有存任何資料。文字還留在上面的框裡，可以整段複製傳給 Claude，請它幫這個格式加解析規則；不需要就按「清空」。' }); return; }
+      txt.busy = true;
+      try {
+        for (const g of res.groups) {
+          const r = await savePending(g.rows, g.last4, { fileName: '貼上的文字（' + res.format + '）', statementTotal: g.statementTotal == null ? null : g.statementTotal, source: 'text' });
+          const m = { name: res.format + (g.last4 ? ' ••' + g.last4 : ''), state: '解析出 ' + r.n + ' 筆，共 ' + money(r.total) + (r.card ? '，卡片：' + r.card.name : g.last4 ? '，找不到末四碼 ' + g.last4 + ' 的卡，請在下方選擇' : '') + (r.dups ? '，其中 ' + r.dups + ' 筆可能重複' : '') + '，已放到下方待確認' };
+          imp.msgs.unshift(m); autoClear(imp.msgs[0]);
+        }
+        txt.value = '';
+      } catch (e) { say('沒有存成功，請再試一次'); }
+      finally { txt.busy = false; }
+    }
+    function onPick(e){ importFiles(e.target.files); e.target.value = ''; }
+    function onDrop(e){ imp.over = false; importFiles(e.dataTransfer && e.dataTransfer.files); }
+    const pendingGroups = computed(() => {
+      const g = {}; pending.value.forEach(t => { (g[t.importId || 'none'] = g[t.importId || 'none'] || []).push(t); });
+      return Object.entries(g).map(([id, items]) => {
+        const info = S.imports.find(x => x.id === id) || {};
+        const total = sum(items, t => t.amount);
+        return { id, info, items: items.sort((a, b) => (a.date || '').localeCompare(b.date || '')), total, mismatch: info.statementTotal != null && Math.round(info.statementTotal) !== Math.round(sum(S.tx.filter(t => t.importId === id), t => t.amount)) };
+      }).sort((a, b) => (b.info.createdAt || '').localeCompare(a.info.createdAt || ''));
+    });
+    async function setPendingCard(group, cardId){ for (const t of group.items) await put('tx', t.id, Object.assign({}, t, { cardId: cardId || null })); }
+    async function confirmGroup(group){
+      let n = 0; for (const t of group.items) { try { await put('tx', t.id, Object.assign({}, t, { status: 'confirmed', dupOf: null })); n++; } catch (e) { say('有幾筆沒有存成功，請再按一次'); return; } }
+      say('已確認 ' + n + ' 筆');
+    }
+    async function dropPending(t){ await safe(del('tx', t.id)); }
+
+    /* ---------- cards ---------- */
+    const blankCard = () => ({ name: '', last4: '', statementDay: '', dueDay: '', needsPlanSwitch: false, owner: meKey.value });
+    function openCard(c){ sheet.kind = 'card'; sheet.card = c || null; sheet.cf = reactive(c ? { name: c.name, last4: c.last4 || '', statementDay: c.statementDay || '', dueDay: c.dueDay || '', needsPlanSwitch: !!c.needsPlanSwitch, owner: c.owner || 'a' } : blankCard()); sheet.arm = false; rw.open = false; }
+    const cardValid = computed(() => sheet.cf && sheet.cf.name.trim() && /^\d{4}$/.test(String(sheet.cf.last4)) && [sheet.cf.statementDay, sheet.cf.dueDay].every(v => v === '' || (Number(v) >= 1 && Number(v) <= 31)));
+    async function saveCard(){
+      if (!cardValid.value) return;
+      const f = sheet.cf; const id = sheet.card ? sheet.card.id : newId('c');
+      const body = Object.assign({}, sheet.card || {}, { name: f.name.trim(), last4: String(f.last4), statementDay: f.statementDay === '' ? null : Number(f.statementDay), dueDay: f.dueDay === '' ? null : Number(f.dueDay), needsPlanSwitch: !!f.needsPlanSwitch, owner: f.owner || 'a', order: sheet.card ? (sheet.card.order || 0) : S.cards.length + 1 });
+      if (await safe(put('cards', id, body), '卡片已儲存')) closeSheet();
+    }
+    async function delCard(){
+      if (!sheet.arm) { sheet.arm = true; return; }
+      const id = sheet.card.id; closeSheet(); await safe(del('cards', id), '卡片已刪除，原本的消費紀錄保留');
+    }
+    const cardTx = computed(() => { if (!sheet.card) return []; const p = periodOf(sheet.card); return confirmed.value.filter(t => t.cardId === sheet.card.id && t.date >= p.from && t.date <= p.to).sort((a, b) => b.date.localeCompare(a.date)); });
+    const cardRewards = c => S.rewards.filter(r => r.cardId === c.id);
+    function kwMatch(k, merchant, partial){ const a = norm(merchant), b = norm(k); if (!a || !b) return false; return a.includes(b) || (!!partial && a.length >= 2 && b.includes(a)); }
+    const isHoliday = d => { const w = new Date((d || todayStr()) + 'T00:00:00').getDay(); return w === 0 || w === 6; };
+    const holidayRule = r => !!r.holidayOnly || /假日/.test(r.name || '');
+    function rewardMatch(r, cat, ch, merchant, partial, date){
+      if (r.validTo && r.validTo < todayStr()) return false;
+      if (holidayRule(r) && !isHoliday(date)) return false;
+      const hasKw = r.keywords && r.keywords.length;
+      const kwHit = hasKw && r.keywords.some(k => kwMatch(k, merchant, partial));
+      if (hasKw && !kwHit) return false;
+      // a listed store counts whatever category the merchant was filed under
+      if (!kwHit && r.categories && r.categories.length && !r.categories.includes(cat)) return false;
+      // payment-method rules (mobile pay) always need that method; other channel limits yield to a listed store
+      const chs = r.channels || [];
+      if (chs.length && !chs.includes(ch) && (!kwHit || chs.includes('mobile'))) return false;
+      return true;
+    }
+    function rateFor(cardId, cat, ch, merchant, partial, force, date){
+      const rs = S.rewards.filter(r => r.cardId === cardId && ((force && force.includes(r.id) && !(r.validTo && r.validTo < todayStr()) && !(holidayRule(r) && !isHoliday(date))) || rewardMatch(r, cat, ch, merchant, partial, date)));
+      const base = rs.filter(r => !r.stack).sort((a, b) => b.rate - a.rate)[0];
+      const extra = rs.filter(r => r.stack);
+      return { rules: [base, ...extra].filter(Boolean) };
+    }
+    function capUsed(r, ymx){
+      return sum(confirmed.value.filter(t => t.cardId === r.cardId && ymOf(t.date) === ymx && t.amount > 0 && rewardMatch(r, t.category, t.channel || 'physical', t.merchant, false, t.date)), t => t.amount * r.rate / 100);
+    }
+    const expectedReward = computed(() => {
+      if (!sheet.card) return null;
+      const c = sheet.card; if (!cardRewards(c).length) return null;
+      const list = confirmed.value.filter(t => t.cardId === c.id && ymOf(t.date) === ym.value && t.amount > 0 && t.category !== '回饋');
+      let exp = 0; const used = {};
+      list.forEach(t => rateFor(c.id, t.category, t.channel || 'physical', t.merchant, false, null, t.date).rules.forEach(r => { let v = t.amount * r.rate / 100; if (r.cap) { const left = r.cap - (used[r.id] || 0); v = Math.max(0, Math.min(v, left)); } used[r.id] = (used[r.id] || 0) + v; exp += v; }));
+      const actual = -sum(confirmed.value.filter(t => t.cardId === c.id && ymOf(t.date) === ym.value && t.category === '回饋'), t => t.amount);
+      const gap = exp - actual;
+      return { exp: Math.round(exp), actual: Math.round(actual), gap: Math.round(gap), warn: actual > 0 && gap > Math.max(20, exp * 0.2) };
+    });
+    const rw = reactive({ open: false, name: '', rate: '', cats: [], channels: [], keywords: '', cap: '', stack: false });
+    function resetRw(){ Object.assign(rw, { open: false, name: '', rate: '', cats: [], channels: [], keywords: '', cap: '', stack: false }); }
+    const toggleIn = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); };
+    const rwCardId = ref('');
+    const rwCard = computed(() => S.cards.find(c => c.id === rwCardId.value) || null);
+    function openRewards(c){ rwCardId.value = c.id; closeSheet(); go('rewards'); }
+    async function addReward(){
+      const tc = rwCard.value || sheet.card;
+      if (!tc || !rw.name.trim() || !(Number(rw.rate) > 0)) return;
+      const ok = await safe(put('rewards', newId('w'), { cardId: tc.id, name: rw.name.trim(), rate: Number(rw.rate), categories: [...rw.cats], channels: [...rw.channels], keywords: rw.keywords.split(/[,，、]+/).map(s => s.trim()).filter(Boolean), cap: rw.cap === '' ? null : Number(rw.cap), stack: !!rw.stack, validTo: null, note: '', source: '手動輸入', updatedAt: new Date().toISOString() }), '已新增回饋規則');
+      if (ok) resetRw();
+    }
+    const armRw = ref('');
+    async function delReward(r){ if (armRw.value !== r.id) { armRw.value = r.id; return; } armRw.value = ''; await safe(del('rewards', r.id), '已刪除'); }
+    const rwRules = computed(() => rwCard.value ? S.rewards.filter(r => r.cardId === rwCard.value.id).sort((a, b) => b.rate - a.rate) : []);
+    const ruleScope = r => [r.categories && r.categories.length ? r.categories.join('、') : '', r.channels && r.channels.length ? r.channels.map(c => CH[c]).join('、') : '', r.keywords && r.keywords.length ? r.keywords.slice(0, 12).join('、') + (r.keywords.length > 12 ? ' 等 ' + r.keywords.length + ' 個' : '') : '', r.cap ? '上限 ' + money(r.cap) + '／月' : '', r.stack ? '可疊加' : ''].filter(Boolean).join('・') || '所有消費';
+
+    /* reward update: read the card's official page, or pasted text / screenshots, and let Claude turn it into rules */
+    const upd = reactive({ url: '', cond: '', busy: false, step: '', err: '', preview: null, summary: '', src: '', paste: '', arm: false });
+    watch(rwCard, c => { if (c) Object.assign(upd, { url: c.sourceUrl || '', cond: c.conditionNote || '', preview: null, err: '', step: '', paste: '', arm: false }); }, { immediate: true });
+    let mcpP = null;
+    const getMcp = () => Promise.resolve(null);
+    async function saveCardMeta(){ const c = rwCard.value; if (!c) return; if ((c.sourceUrl || '') === upd.url.trim() && (c.conditionNote || '') === upd.cond.trim()) return; await put('cards', c.id, Object.assign({}, c, { sourceUrl: upd.url.trim(), conditionNote: upd.cond.trim() })); }
+    async function readUrl(url){
+      const mcp = await getMcp(); if (!mcp) throw { code: 'no_browser' };
+      await mcp.callTool('host:claude_browser', 'navigate', { url });
+      await new Promise(r => setTimeout(r, 2000));
+      const res = await mcp.callTool('host:claude_browser', 'get_page_text', { max_chars: 60000 });
+      const blocks = (res && res.content) || [];
+      const text = blocks.filter(b => b && b.type === 'text').map(b => b.text).join('\n');
+      return text || (res && typeof res.payload === 'string' ? res.payload : '');
+    }
+    function rewardPrompt(card, text){
+      return '以下是信用卡「' + card.name + '」的官方權益或活動內容' + (text ? '（網頁文字）' : '（見截圖）') + '。今天是 ' + todayStr() + '。\n'
+        + '請整理出「目前有效」、在台灣消費可以拿到的回饋規則，只回傳 JSON：\n'
+        + '{"summary":"一句話摘要","rules":[{"name":"方案名：適用範圍（不分方案的卡只寫範圍）","rate":回饋百分比數字,"categories":["從分類清單挑，可空"],"channels":["physical|online|mobile|foreign，可空"],"keywords":["適用商店名稱，列出頁面上所有店名，含常見簡稱"],"cap":每月回饋上限金額或null,"stack":是否為疊加在基本回饋之上的加碼,"validTo":"YYYY-MM-DD 或 null","note":"重要條件，例如需登錄、需自動扣繳、限獨立店面"}]}\n'
+        + '規則：\n- 一定要有一條基本回饋（name 寫「一般消費」，不設任何篩選）。\n- 需要切換方案的卡，name 一律用「方案名：範圍」格式，例如「天天刷：量販超市」。\n- 只依提供的內容整理，不要用記憶補；內容沒寫的欄位填 null 或空陣列。\n- 已過期或尚未開始的活動不要列入。\n- keywords 只在活動「列出指定店家」時才填；整個類別都適用的（例如「全台餐飲」），keywords 留空，只填 categories。\n- channels 只在限定付款方式（例如綁定行動支付填 mobile）或限海外交易（foreign）時才填，不要因為店家是網路平台就填 online。\n- 只限假日的回饋，加上 "holidayOnly": true。\n- 店名請同時列出中文和英文常見寫法（例如 Uber Eats 也寫「優步」）。\n'
+        + (upd.cond.trim() ? '- 持卡人的條件：' + upd.cond.trim() + '。有分等級時依這個條件選回饋率。\n' : '- 有分等級時，用最常見的條件並在 note 註明。\n')
+        + '分類清單：' + S.cats.map(c => c.name).join('、') + '\n'
+        + (text ? '內容：\n"""\n' + text + '\n"""' : '');
+    }
+    function cleanRules(out){
+      const rules = Array.isArray(out && out.rules) ? out.rules : [];
+      return rules.filter(r => r && r.name && isFinite(Number(r.rate))).map(r => ({
+        name: String(r.name).slice(0, 60), rate: Math.round(Number(r.rate) * 100) / 100,
+        categories: (Array.isArray(r.categories) ? r.categories : []).filter(c => S.cats.some(k => k.name === c)),
+        channels: (Array.isArray(r.channels) ? r.channels : []).filter(c => CH[c]),
+        keywords: (Array.isArray(r.keywords) ? r.keywords : []).map(k => String(k).trim()).filter(Boolean).slice(0, 80),
+        cap: r.cap === null || r.cap === undefined || r.cap === '' || isNaN(Number(r.cap)) ? null : Number(r.cap),
+        stack: !!r.stack, holidayOnly: !!r.holidayOnly, validTo: /^\d{4}-\d{2}-\d{2}$/.test(r.validTo || '') ? r.validTo : null, note: r.note ? String(r.note).slice(0, 200) : '' }));
+    }
+    function updErr(e){
+      const c = e && e.code;
+      if (c === 'no_browser' || c === 'server_not_connected' || c === 'not_granted' || c === 'capability_disabled') return '用網址更新需要在 Claude 桌面 App 裡開啟這個頁面（會用 App 內建的瀏覽器讀網頁）。在手機上請改用下方「貼上文字」或「上傳截圖」。';
+      if (c === 'not_in_manifest' || c === 'cancelled') return '沒有允許讀取網頁，這次沒有更新。';
+      if (c === 'tool_error') return '網頁打不開或讀不到內容（' + (e.message || '') + '）。';
+      if (c === 'rate_limited') return 'Claude 使用太頻繁，稍後再試。';
+      if (c === 'invalid_json') return 'Claude 沒有整理出可用的規則，換一個頁面或截圖試試。';
+      if (c === 'image_rejected') return '截圖格式或大小不支援。';
+      return '更新失敗（' + (c || '未知錯誤') + '），稍後再試。';
+    }
+    async function runUpdate(mode, files){
+      const card = rwCard.value; if (!card || upd.busy) return;
+      if (!imp.sample) { upd.err = '這個畫面無法使用 Claude 整理資料，請在 Claude 中開啟。'; return; }
+      upd.busy = true; upd.err = ''; upd.preview = null;
+      try {
+        let text = '', images = null, src = '';
+        if (mode === 'url') {
+          const url = upd.url.trim();
+          if (!/^https?:\/\/\S+$/.test(url)) { upd.err = '請輸入完整網址（https:// 開頭）。'; return; }
+          await saveCardMeta();
+          upd.step = '正在用 Claude 的瀏覽器打開網頁…';
+          text = await readUrl(url); src = url;
+          if (text.replace(/\s/g, '').length < 150) { upd.err = '讀到的內容太少，可能需要登入或網頁還沒載入完。可以再按一次，或改用貼上文字、截圖。'; return; }
+        } else if (mode === 'paste') {
+          text = upd.paste.trim(); src = '貼上的文字';
+          if (text.length < 30) { upd.err = '貼上的內容太短。'; return; }
+          await saveCardMeta();
+        } else {
+          if (!imp.images) { upd.err = '這個畫面不支援傳送圖片給 Claude。'; return; }
+          images = [...(files || [])].filter(f => /^image\//.test(f.type)).slice(0, 5); src = '截圖';
+          if (!images.length) return;
+          await saveCardMeta();
+        }
+        upd.step = 'Claude 正在整理回饋規則，大約需要 30–90 秒…';
+        const out = await imp.sample.json(rewardPrompt(card, text.slice(0, 45000)), images ? { images } : {});
+        const rules = cleanRules(out);
+        if (!rules.length) { upd.err = '沒有整理出回饋規則，換一個頁面或截圖試試。'; return; }
+        upd.preview = rules; upd.summary = out && out.summary ? String(out.summary) : ''; upd.src = src;
+      } catch (e) { upd.err = updErr(e); }
+      finally { upd.busy = false; upd.step = ''; }
+    }
+    function onRwFiles(e){ const f = e.target.files; runUpdate('images', f); e.target.value = ''; }
+    const previewDiff = computed(() => {
+      if (!upd.preview) return null;
+      const old = rwRules.value; const oldBy = Object.fromEntries(old.map(r => [r.name, r]));
+      const newNames = new Set(upd.preview.map(r => r.name));
+      return { rows: upd.preview.map(r => ({ r, tag: !oldBy[r.name] ? '新增' : oldBy[r.name].rate !== r.rate ? (oldBy[r.name].rate + '% → ' + r.rate + '%') : '' })), removed: old.filter(r => !newNames.has(r.name)) };
+    });
+    async function applyPreview(){
+      const c = rwCard.value; if (!c || !upd.preview) return;
+      upd.busy = true;
+      try {
+        for (const r of S.rewards.filter(r => r.cardId === c.id)) await del('rewards', r.id);
+        const now = new Date().toISOString();
+        for (const r of upd.preview) await put('rewards', newId('w'), Object.assign({}, r, { cardId: c.id, source: upd.src, updatedAt: now }));
+        await put('cards', c.id, Object.assign({}, c, { rewardsUpdatedAt: now, sourceUrl: upd.url.trim() || c.sourceUrl || '', conditionNote: upd.cond.trim() }));
+        say('已更新 ' + upd.preview.length + ' 條回饋規則'); upd.preview = null;
+      } catch (e) { say('更新到一半失敗，請再按一次「套用」'); }
+      finally { upd.busy = false; }
+    }
+    const fmtDate = iso => { if (!iso) return ''; const d = new Date(iso); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+    const CH = { physical: '實體刷卡', online: '網購', mobile: '行動支付', foreign: '國外交易' };
+
+    /* recommend */
+    const rec = reactive({ merchant: '', amount: '', ch: 'auto', cat: '', ai: null, aiBusy: false, who: '' });
+    const recWho = computed(() => rec.who || meKey.value);
+    const recAi = computed(() => rec.ai && rec.ai.merchant === rec.merchant ? rec.ai : null);
+    const recCh = computed(() => rec.ch !== 'auto' ? rec.ch : (recAi.value && CH[recAi.value.channel] ? recAi.value.channel : chFor(rec.merchant)));
+    function classifyLoose(input){ const q = norm(input); if (q.length < 2) return null; const r = sortedRules().find(x => x.category && norm(x.pattern).includes(q)); return r ? { category: r.category } : null; }
+    const recCat = computed(() => rec.cat || (recAi.value && recAi.value.category) || (classify(rec.merchant, rec.amount) || classifyLoose(rec.merchant) || {}).category || '');
+    const recSuggest = computed(() => {
+      const q = norm(rec.merchant); if (!q) return [];
+      const pool = new Set(); S.rewards.forEach(r => (r.keywords || []).forEach(k => pool.add(k))); visibleTx.value.forEach(t => { if (t.merchant && t.amount > 0) pool.add(t.merchant); });
+      return [...pool].filter(x => { const n = norm(x); return n !== q && n.includes(q); }).sort((a, b) => a.length - b.length).slice(0, 8);
+    });
+    async function askAi(){
+      if (!imp.sample) { say('這個畫面無法使用 Claude'); return; }
+      const m = rec.merchant.trim(); if (!m) return;
+      rec.aiBusy = true;
+      const list = S.rewards.filter(r => !r.validTo || r.validTo >= todayStr()).map(r => ({ id: r.id, card: (S.cards.find(c => c.id === r.cardId) || {}).name, name: r.name, rate: r.rate, categories: r.categories, channels: r.channels, keywords: r.keywords, note: r.note || '' }));
+      try {
+        const out = await imp.sample.json('使用者要在台灣的「' + m + '」消費（可能是簡稱）。先判斷這是哪家商家（完整名稱、類型、在哪）。\n'
+          + '再從下面的信用卡回饋規則挑出「明確適用」的規則 id：規則有列店名時，商家必須是名單裡的店或其分店才算；規則只寫分類或通路時，依商家類型判斷。不確定就不要選，在 reason 說明可能適用但要確認。\n'
+          + '只回傳 JSON：{"fullName":"完整名稱","category":"從這些挑一個：' + S.cats.map(c => c.name).join('、') + '","channel":"physical|online|mobile|foreign","ruleIds":["規則id"],"reason":"一句話說明"}\n規則：' + JSON.stringify(list));
+        rec.ai = { merchant: rec.merchant, ids: Array.isArray(out && out.ruleIds) ? out.ruleIds.map(String) : [], category: out && S.cats.some(c => c.name === out.category) ? out.category : '', channel: out && out.channel || '', fullName: out && out.fullName || '', reason: out && out.reason || '' };
+      } catch (e) { say(e && e.code === 'not_granted' ? '沒有允許這個頁面使用 Claude' : e && e.code === 'rate_limited' ? '使用太頻繁，稍後再試' : '沒問到，稍後再試'); }
+      finally { rec.aiBusy = false; }
+    }
+    const recAmt = computed(() => Number(String(rec.amount).replace(/[,\s]/g, '')) || 0);
+    const splitName = n => { const s = String(n || ''); const i = s.indexOf('：'); return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ['', s]; };
+    const recResult = computed(() => {
+      const amt = recAmt.value;
+      if (!rec.merchant.trim() && !rec.cat) return [];
+      return ownCards.value.map(c => {
+        const { rules } = rateFor(c.id, recCat.value, recCh.value, rec.merchant, true, recAi.value ? recAi.value.ids : null);
+        const base = rules.find(r => !r.stack) || rules[0];
+        let reward = 0, capped = false, capLeft = null;
+        rules.forEach(r => { let v = amt * r.rate / 100; if (r.cap) { const left = Math.max(0, r.cap - capUsed(r, ymOf(todayStr()))); capLeft = left; if (v > left) { v = left; capped = true; } } reward += v; });
+        const [plan, what] = base ? splitName(base.name) : ['', ''];
+        const extra = rules.filter(r => r !== base).map(r => r.name + ' +' + r.rate + '%');
+        const soon = rules.find(r => r.validTo && r.validTo >= todayStr() && dayDiff(r.validTo, todayStr()) <= 31);
+        return { c, rate: Math.round(rules.reduce((a, r) => a + Number(r.rate || 0), 0) * 100) / 100, reward: Math.round(reward * 10) / 10,
+          plan: c.needsPlanSwitch ? plan : '', what: c.needsPlanSwitch ? what : (base ? base.name : ''), extra, notes: rules.map(r => r.note).filter(Boolean),
+          capped, capLeft, soon: soon ? soon.validTo : '', none: !cardRewards(c).length,
+          generic: !base || (!(base.categories || []).length && !(base.keywords || []).length && !(base.channels || []).length) };
+      }).sort((a, b) => (a.none - b.none) || (amt ? b.reward - a.reward : 0) || b.rate - a.rate);
+    });
+    const recBest = computed(() => recResult.value.find(r => !r.none && r.rate > 0) || null);
+    const recOthers = computed(() => recResult.value.filter(r => r !== recBest.value));
+
+    /* ---------- rules ---------- */
+    const rf = reactive({ pattern: '', amountOp: '', amount: '', category: '', payer: '' });
+    const rulesSorted = computed(() => sortedRules());
+    async function addRule(){
+      if (!rf.pattern.trim() || (!rf.category && !rf.payer)) return;
+      const ok = await safe(put('rules', newId('r'), { pattern: rf.pattern.trim(), amountOp: rf.amountOp, amount: Number(rf.amount) || 0, category: rf.category, payer: rf.payer, priority: 100, origin: 'manual' }), '已新增規則');
+      if (ok) Object.assign(rf, { pattern: '', amountOp: '', amount: '', category: '', payer: '' });
+    }
+    const armRule = ref('');
+    async function delRule(r){ if (armRule.value !== r.id) { armRule.value = r.id; return; } armRule.value = ''; await safe(del('rules', r.id), '已刪除規則'); }
+    const rt = reactive({ merchant: '', amount: '' });
+    const ruleTest = computed(() => rt.merchant ? classify(rt.merchant, rt.amount) : null);
+    const reapply = reactive({ arm: false, busy: false });
+    const reapplyCount = computed(() => visibleTx.value.filter(t => { const h = classify(t.merchant, t.amount); return h && ((h.category && h.category !== t.category) || (h.payer === 'company' && payerOf(t) !== 'company')); }).length);
+    async function doReapply(){
+      if (!reapply.arm) { reapply.arm = true; return; }
+      reapply.busy = true; let n = 0;
+      for (const t of [...visibleTx.value]) { const h = classify(t.merchant, t.amount); if (!h) continue; const patch = {}; if (h.category && h.category !== t.category) patch.category = h.category; if (h.payer === 'company' && payerOf(t) !== 'company') patch.payer = 'company'; if (Object.keys(patch).length) { try { await put('tx', t.id, Object.assign({}, t, patch)); n++; } catch (e) { break; } } }
+      reapply.busy = false; reapply.arm = false; say('已重新分類 ' + n + ' 筆');
+    }
+    const ruleDesc = r => [r.amountOp ? ('金額 ' + ({ eq: '=', gt: '>', lt: '<' }[r.amountOp]) + ' ' + r.amount) : '', r.category ? '→ ' + r.category : '', r.payer === 'company' ? '公司付' : r.payer === 'personal' ? '個人付' : ''].filter(Boolean).join('　');
+
+    /* ---------- recurring ---------- */
+    const rcf = reactive({ kind: 'subscription', name: '', amount: '', cycle: 'monthly', total: '', paid: '', cardId: '' });
+    async function addRecurring(){
+      if (!rcf.name.trim() || !(Number(rcf.amount) > 0)) return;
+      const body = rcf.kind === 'installment' ? { kind: 'installment', name: rcf.name.trim(), amount: Number(rcf.amount), total: Number(rcf.total) || 1, paid: Number(rcf.paid) || 0, cardId: rcf.cardId || null }
+        : { kind: 'subscription', name: rcf.name.trim(), amount: Number(rcf.amount), cycle: rcf.cycle, active: true, cardId: rcf.cardId || null };
+      if (await safe(put('recurring', newId('p'), body), '已新增')) Object.assign(rcf, { name: '', amount: '', total: '', paid: '' });
+    }
+    async function bumpInst(r, k){ const paid = Math.max(0, Math.min(r.total, (r.paid || 0) + k)); await safe(put('recurring', r.id, Object.assign({}, r, { paid }))); }
+    async function toggleSub(r){ await safe(put('recurring', r.id, Object.assign({}, r, { active: r.active === false }))); }
+    const armRec = ref('');
+    async function delRec(r){ if (armRec.value !== r.id) { armRec.value = r.id; return; } armRec.value = ''; await safe(del('recurring', r.id), '已刪除'); }
+
+    /* ---------- categories / budgets ---------- */
+    async function setBudget(c, v){ const b = v === '' ? 0 : Number(v); if (isNaN(b) || b === (Number(c.budget) || 0)) return; await safe(put('cats', c.id, Object.assign({}, c, { budget: b })), c.name + ' 預算已更新'); }
+    const newCat = ref('');
+    async function addCat(){ const n = newCat.value.trim(); if (!n || S.cats.some(c => c.name === n)) return; if (await safe(put('cats', newId('k'), { name: n, color: (S.cats.length % 13) + 1, order: S.cats.length + 1, budget: 0 }), '已新增分類')) newCat.value = ''; }
+
+    /* ---------- reports ---------- */
+    const report = computed(() => {
+      const months = []; for (let i = 2; i >= 0; i--) months.push(shiftYm(ym.value, -i));
+      const rows = catsSorted.value.map(c => ({ name: c.name, vals: months.map(m => sum(inMonth(m).filter(t => t.category === c.name), t => shareIn(t, scope.value))) })).filter(r => r.vals.some(v => v));
+      return { months, rows, totals: months.map(m => monthStats(m).net), company: months.map(m => monthStats(m).company),
+        a: months.map(m => monthStats(m, 'a').net), b: months.map(m => monthStats(m, 'b').net) };
+    });
+
+    /* ---------- members ---------- */
+    const mem = reactive({ a: '', b: '' });
+    watch(GROUP, g => { mem.a = g.a.name; mem.b = g.b.name; }, { immediate: true });
+    async function saveGroup(patch){
+      const cur = S.meta.find(x => x.id === 'group') || {};
+      const members = JSON.parse(JSON.stringify(cur.members || { a: { name: '我', uid: null }, b: { name: '對方', uid: null } }));
+      ['a', 'b'].forEach(k => { members[k] = Object.assign({ name: k === 'a' ? '我' : '對方', uid: null }, members[k] || {}, (patch || {})[k] || {}); });
+      return safe(put('meta', 'group', { members }), '已儲存');
+    }
+    async function saveNames(){ const a = mem.a.trim(), b = mem.b.trim(); if (!a || !b) return; await saveGroup({ a: { name: a }, b: { name: b } }); }
+    const login = reactive({ who: 'a', pw: '', busy: false, err: '' });
+    try { const w = localStorage.getItem('ledger-who'); if (w === 'a' || w === 'b') login.who = w; } catch (e) {}
+    async function signIn(){
+      login.busy = true; login.err = '';
+      try { await AUTH.signInWithEmailAndPassword(EMAILS[login.who], login.pw); login.pw = ''; try { localStorage.setItem('ledger-who', login.who); } catch (e) {} }
+      catch (e) { const c = e && e.code || ''; login.err = /wrong-password|invalid-credential|invalid-login|user-not-found/.test(c) ? '密碼不對，再試一次' : /too-many-requests/.test(c) ? '錯太多次，請稍後再試' : /network/.test(c) ? '網路連不上' : '登入失敗（' + c + '）'; }
+      finally { login.busy = false; }
+    }
+    async function signOut(){ await AUTH.signOut(); }
+    const siteUrl = location.origin + location.pathname;
+    const mig = reactive({ busy: false, msg: '' });
+    async function importExport(e){
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      mig.busy = true; mig.msg = '讀取中…';
+      try {
+        const data = JSON.parse(await f.text()); const root = FS.collection('households').doc('home');
+        const ops = []; Object.keys(data).forEach(c => { if (!COLLS.includes(c)) return; Object.entries(data[c] || {}).forEach(([id, d]) => ops.push([c, id, d])); });
+        for (let i = 0; i < ops.length; i += 400) {
+          const b = FS.batch(); ops.slice(i, i + 400).forEach(([c, id, d]) => b.set(root.collection(c).doc(id), d)); await b.commit();
+          mig.msg = '已寫入 ' + Math.min(i + 400, ops.length) + ' / ' + ops.length + ' 筆';
+        }
+        mig.msg = '完成，共搬入 ' + ops.length + ' 筆資料。';
+      } catch (err) { mig.msg = '匯入失敗：' + (err && (err.code || err.message) || err); }
+      finally { mig.busy = false; e.target.value = ''; }
+    }
+    async function claim(k){ if (!ME.id) return; const o = otherKey(k); const patch = { [k]: { uid: ME.id } }; if (GROUP.value[o].uid === ME.id) patch[o] = { uid: null }; await saveGroup(patch); scope.value = k; }
+
+    /* ---------- category management ---------- */
+    const catEdit = reactive({ id: '', name: '', color: 1, budget: '', busy: false, msg: '', delId: '', moveTo: '其他' });
+    function editCat(c){ Object.assign(catEdit, { id: c.id, name: c.name, color: c.color || 13, budget: c.budget || '', msg: '', delId: '' }); }
+    const usage = name => S.tx.filter(t => t.category === name).length;
+    async function saveCat(){
+      const c = S.cats.find(x => x.id === catEdit.id); if (!c) return;
+      const name = catEdit.name.trim(); if (!name) return;
+      if (name !== c.name && S.cats.some(x => x.name === name)) { catEdit.msg = '已經有同名的分類'; return; }
+      catEdit.busy = true;
+      try {
+        const old = c.name;
+        await put('cats', c.id, Object.assign({}, c, { name, color: Number(catEdit.color) || 13, budget: num(catEdit.budget) }));
+        if (old !== name) {
+          for (const t of S.tx.filter(t => t.category === old)) await put('tx', t.id, Object.assign({}, t, { category: name }));
+          for (const r of S.rules.filter(r => r.category === old)) await put('rules', r.id, Object.assign({}, r, { category: name }));
+          for (const r of S.rewards.filter(r => (r.categories || []).includes(old))) await put('rewards', r.id, Object.assign({}, r, { categories: r.categories.map(x => x === old ? name : x) }));
+        }
+        say('已儲存「' + name + '」'); catEdit.id = '';
+      } catch (e) { catEdit.msg = '沒有全部存成功，請再按一次儲存'; }
+      finally { catEdit.busy = false; }
+    }
+    async function moveCat(c, d){
+      const list = catsSorted.value; const i = list.findIndex(x => x.id === c.id); const j = i + d; if (j < 0 || j >= list.length) return;
+      const o = list[j]; const oc = c.order || i + 1, oo = o.order || j + 1;
+      await safe(put('cats', c.id, Object.assign({}, c, { order: oo === oc ? oc + d : oo })));
+      await safe(put('cats', o.id, Object.assign({}, o, { order: oc })));
+    }
+    async function deleteCat(c){
+      if (catEdit.delId !== c.id) { catEdit.delId = c.id; catEdit.moveTo = c.name === '其他' ? (catsSorted.value.find(x => x.id !== c.id) || {}).name || '' : '其他'; return; }
+      const to = catEdit.moveTo; if (!to || to === c.name) return;
+      catEdit.busy = true;
+      try {
+        for (const t of S.tx.filter(t => t.category === c.name)) await put('tx', t.id, Object.assign({}, t, { category: to }));
+        for (const r of S.rules.filter(r => r.category === c.name)) await put('rules', r.id, Object.assign({}, r, { category: to }));
+        await del('cats', c.id); say('已刪除「' + c.name + '」，原本的消費移到「' + to + '」'); catEdit.delId = ''; catEdit.id = '';
+      } catch (e) { say('刪除到一半失敗，請再試一次'); }
+      finally { catEdit.busy = false; }
+    }
+    const COLORS = Array.from({ length: 14 }, (_, i) => i + 1);
+
+    const pageTitle = computed(() => ({ '': '總覽', add: '記一筆', cards: '卡片', setup: '設定', tx: '消費明細', inbox: '匯入', rules: '分類規則', recurring: '分期與訂閱', reports: '報表', cats: '分類管理', rewards: '回饋規則' }[route.value] || '總覽'));
+    const mainWide = computed(() => route.value === '' || route.value === 'reports');
+    const nav = computed(() => { const r = route.value; return r === '' || r === 'tx' || r === 'inbox' || r === 'reports' ? 'home' : r === 'add' ? 'add' : r === 'cards' || r === 'rewards' ? 'cards' : 'setup'; });
+
+    return { S, I, route, go, back, ym, shiftYm, ymLabel, ymShort, money, dayLabel, toast, catsSorted, cardsSorted, cardById, dotOf, payLabel, pending,
+      cur, prev, deltaPct, byCat, trend, recentTx, dueSoon, cardsWithoutDue, nextDue, periodOf, cardSpend, installments, subs, fixedMonthly,
+      addForm, addValid, saveAdd, sheet, openTx, closeSheet, saveEdit, delTx, confirmOne,
+      flt, txGroups, txList, sum, imp, onPick, onDrop, pendingGroups, setPendingCard, confirmGroup, dropPending, txt, importText,
+      openCard, cardValid, saveCard, delCard, cardTx, cardRewards, expectedReward, rw, resetRw, toggleIn, addReward, CH, rec, recCat, recResult, recBest, recOthers, recAmt, recCh, recAi, recSuggest, askAi,
+      rwCard, rwCardId, openRewards, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, lastSettle, settleArm, settleUp, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
+      rf, rulesSorted, addRule, armRule, delRule, rt, ruleTest, ruleDesc, reapply, reapplyCount, doReapply,
+      rcf, addRecurring, bumpInst, toggleSub, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav };
+  },
+  template: `
+<div class="login" v-if="S.mode==='signin'">
+  <form class="card" @submit.prevent="signIn">
+    <h1>卡片記帳本</h1>
+    <div class="seg" role="tablist" aria-label="誰要登入">
+      <button type="button" :class="{on: login.who==='a'}" @click="login.who='a'">{{ GROUP.a.name }}</button>
+      <button type="button" :class="{on: login.who==='b'}" @click="login.who='b'">{{ GROUP.b.name }}</button>
+    </div>
+    <label class="fld"><span>密碼</span><input id="login-pw" type="password" v-model="login.pw" autocomplete="current-password" required></label>
+    <button class="btn" type="submit" :disabled="login.busy || !login.pw">{{ login.busy ? '登入中…' : '登入' }}</button>
+    <p class="small" v-if="login.err" style="margin:0;color:var(--bad)">{{ login.err }}</p>
+  </form>
+</div>
+<div class="shell" v-else>
+  <nav class="rail" aria-label="主選單">
+    <div class="brand">卡片記帳本</div>
+    <button :class="{on:nav==='home'}" @click="go('')"><span v-html="I.home"></span>總覽</button>
+    <button :class="{on:route==='tx'}" @click="go('tx')"><span v-html="I.list"></span>消費明細</button>
+    <button :class="{on:route==='inbox'}" @click="go('inbox')"><span v-html="I.inbox"></span>匯入<b v-if="pending.length">（{{pending.length}}）</b></button>
+    <button :class="{on:route==='reports'}" @click="go('reports')"><span v-html="I.chart"></span>報表</button>
+    <button :class="{on:nav==='add'}" @click="go('add')"><span v-html="I.plus"></span>記一筆</button>
+    <button :class="{on:nav==='cards'}" @click="go('cards')"><span v-html="I.card"></span>卡片</button>
+    <button :class="{on:nav==='setup'}" @click="go('setup')"><span v-html="I.gear"></span>設定</button>
+  </nav>
+
+  <main class="main" :class="{wide: mainWide}">
+    <div class="topbar">
+      <button v-if="['tx','inbox','reports','rules','recurring','cats','rewards'].includes(route)" class="back" @click="back">‹ 返回</button>
+      <h1>{{ pageTitle }}</h1>
+      <div class="month" v-if="['','tx','reports'].includes(route)">
+        <button @click="ym=shiftYm(ym,-1)" aria-label="上個月" v-html="I.left"></button>
+        <b>{{ ymLabel(ym) }}</b>
+        <button @click="ym=shiftYm(ym,1)" aria-label="下個月" v-html="I.right"></button>
+      </div>
+    </div>
+    <div v-if="S.mode==='slow'" class="note">資料庫連線比較慢，畫面上的資料可能不是最新的。</div>
+    <div v-else-if="S.mode==='error'" class="note">資料庫連不上（{{ S.err }}），重新整理頁面再試。</div>
+    <div v-if="needClaim && S.mode==='ok'" class="note info" style="display:grid;gap:8px">這台裝置是誰在用？選一次就會記住。
+      <div class="btnrow"><button class="btn ghost" style="min-height:40px" @click="claim('a')">{{ GROUP.a.name }}</button><button class="btn ghost" style="min-height:40px" @click="claim('b')">{{ GROUP.b.name }}</button></div></div>
+    <div class="seg" v-if="['','reports'].includes(route)" role="tablist" aria-label="看誰的開銷">
+      <button :class="{on:scope===meKey}" @click="scope=meKey">{{ GROUP[meKey].name }}</button>
+      <button :class="{on:scope===(meKey==='a'?'b':'a')}" @click="scope=(meKey==='a'?'b':'a')">{{ GROUP[meKey==='a'?'b':'a'].name }}</button>
+      <button :class="{on:scope==='all'}" @click="scope='all'">共同開銷</button>
+    </div>
+
+    <!-- ================= OVERVIEW ================= -->
+    <template v-if="route===''">
+      <div class="ovgrid">
+        <div class="col">
+          <section class="card hero" aria-label="本月開銷">
+            <div class="label">{{ scope==='all' ? '共同開銷（有分帳的消費）' : scopeLabel + ' 的開銷（含分帳後負擔）' }}</div>
+            <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+              <div class="big num"><small>NT$</small>{{ money(cur.net).replace('$','') }}</div>
+              <span v-if="deltaPct!==null" class="delta" :class="deltaPct>0?'up':'down'">比上月 {{ deltaPct>0?'+':'' }}{{ deltaPct }}%</span>
+            </div>
+            <div class="stats">
+              <div class="stat co"><span class="small muted">公司代墊</span><b class="num">{{ money(cur.company) }}</b></div>
+              <div class="stat"><span class="small muted">本月筆數</span><b class="num">{{ cur.count }}</b></div>
+              <div class="stat"><span class="small muted">分帳</span><b class="num small" style="font-size:13px">{{ balance ? nameOf(balance.from)+' 欠 '+money(balance.amount) : '已結清' }}</b></div>
+            </div>
+          </section>
+
+          <section class="card" v-if="balance || (lastSettle && lastSettle.txIds)">
+            <h2>分帳結算</h2>
+            <div v-if="balance" style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b>{{ nameOf(balance.from) }}</b> 要給 <b>{{ nameOf(balance.to) }}</b><span class="num" style="font-size:22px;font-weight:600;margin-left:auto">{{ money(balance.amount) }}</span></div>
+            <p v-else class="small muted" style="margin:0">目前沒有未結清的分帳。</p>
+            <p class="small muted" style="margin:6px 0 10px"><template v-if="balance">從 {{ balance.n }} 筆還沒結清的分帳算出來（不分月份）。</template><template v-if="lastSettle && lastSettle.txIds">上次結清：{{ lastSettle.date }} {{ money(lastSettle.amount) }}（{{ lastSettle.txIds.length }} 筆）<button class="linkbtn small" style="margin-left:6px" :style="undoArm?'color:var(--bad);font-weight:700':''" @click="undoLast">{{ undoArm ? '確定復原？' : '復原這次結清' }}</button></template></p>
+            <button v-if="balance" class="btn" :class="settleArm?'':'ghost'" style="width:100%" @click="settleUp">{{ settleArm ? '確定已經付清 '+money(balance.amount)+'？' : '記錄已結清' }}</button>
+          </section>
+
+          <div class="quick">
+            <button class="qbtn" @click="go('inbox')"><span v-html="I.inbox"></span>匯入<span class="badge" v-if="pending.length">{{ pending.length }} 待確認</span></button>
+            <button class="qbtn" @click="go('tx')"><span v-html="I.list"></span>消費明細</button>
+            <button class="qbtn" @click="go('reports')"><span v-html="I.chart"></span>報表</button>
+            <button class="qbtn" @click="go('recurring')"><span v-html="I.repeat"></span>分期與訂閱</button>
+          </div>
+
+          <section class="card">
+            <h2>分類</h2>
+            <div class="cats" v-if="byCat.length">
+              <button class="catrow" v-for="r in byCat" :key="r.name" :style="dotOf(r.name)" @click="flt.cat=r.name; go('tx')">
+                <span class="nm"><i class="dot"></i>{{ r.name }}</span>
+                <span class="num">{{ money(r.v) }}</span>
+                <span class="bar" :class="{over: r.budget && r.v>r.budget}"><i :style="{width: r.w+'%'}"></i></span>
+                <span v-if="r.budget" class="budget" :class="{over: r.v>r.budget}">預算 {{ money(r.budget) }}・{{ r.v>r.budget ? '超支 '+money(r.v-r.budget) : '剩 '+money(r.budget-r.v) }}</span>
+              </button>
+            </div>
+            <div v-else class="empty">這個月還沒有消費紀錄。按下方「＋」記一筆，或到「匯入」貼上刷卡通知。</div>
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="card trend" aria-label="近三個月">
+            <h2>近三個月</h2>
+            <svg :viewBox="'0 0 320 150'" role="img" aria-label="近三個月個人開銷與公司代墊">
+              <line x1="0" x2="320" y1="120" y2="120" stroke="var(--line)"/>
+              <g v-for="(x,i) in trend.vals" :key="x.m">
+                <rect :x="i*106+28" :width="50" :y="120 - (x.v/trend.max)*100" :height="Math.max(0,(x.v/trend.max)*100)" rx="4" :fill="x.m===ym ? 'var(--accent)' : 'var(--line)'"/>
+                <rect v-if="x.c" :x="i*106+28" :width="50" :y="120 - ((x.v+x.c)/trend.max)*100" :height="(x.c/trend.max)*100" rx="2" fill="var(--company)" opacity=".55"/>
+                <text :x="i*106+53" y="138" text-anchor="middle" font-size="11" :fill="x.m===ym ? 'var(--fg)' : 'var(--muted)'" :font-weight="x.m===ym?700:400">{{ ymShort(x.m) }}</text>
+                <text v-if="x.v" :x="i*106+53" :y="114 - (x.v+x.c)/trend.max*100" text-anchor="middle" font-size="9.5" fill="var(--muted)" font-family="IBM Plex Mono, monospace">{{ (x.v/1000).toFixed(1) }}k</text>
+              </g>
+            </svg>
+            <div class="small muted" style="display:flex;gap:12px;margin-top:6px"><span><i class="dot" style="display:inline-block;--dot:var(--accent)"></i> {{ scopeLabel }}</span><span><i class="dot" style="display:inline-block;--dot:var(--company);opacity:.55"></i> 公司代墊</span></div>
+          </section>
+
+          <section class="card">
+            <h2>即將繳款</h2>
+            <div class="list" v-if="dueSoon.length">
+              <div class="li" v-for="x in dueSoon" :key="x.c.id"><span class="t">{{ x.c.name }} <span class="muted num">••{{ x.c.last4 }}</span></span><span class="pill" :class="x.due.days<=3?'warn':''">{{ x.due.days===0?'今天':x.due.days+' 天後' }}（{{ x.due.date }}）</span></div>
+            </div>
+            <div v-else class="small muted">10 天內沒有要繳的卡。<template v-if="cardsWithoutDue">有 {{ cardsWithoutDue }} 張卡沒填繳款日，<button class="linkbtn" @click="go('cards')">去補上</button>就會提醒。</template></div>
+          </section>
+
+          <section class="card">
+            <h2>最近消費<button class="more" @click="go('tx')">全部 ›</button></h2>
+            <div class="ledger" v-if="recentTx.length">
+              <button class="tx" v-for="t in recentTx" :key="t.id" :style="dotOf(t.category)" @click="openTx(t)">
+                <span class="ic">{{ (t.category||'其')[0] }}</span>
+                <span class="m">{{ t.merchant || t.category }}</span>
+                <span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
+                <span class="sub"><span>{{ dayLabel(t.date) }}</span><span>{{ payLabel(t) }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.split && t.split.mode && t.split.mode!=='none'" class="pill acc">{{ SPLIT[t.split.mode] }}</span><span v-if="t.createdBy && t.createdBy!==meKey" class="pill">由{{ nameOf(t.createdBy) }}記</span></span>
+              </button>
+            </div>
+            <div v-else class="empty">沒有紀錄</div>
+          </section>
+
+          <section class="card" v-if="installments.length || subs.length">
+            <h2>每月固定支出<button class="more" @click="go('recurring')">管理 ›</button></h2>
+            <div class="num" style="font-size:22px;font-weight:600">{{ money(fixedMonthly) }}<span class="small muted" style="font-family:var(--font)"> ／月（分期＋訂閱，年費已攤提）</span></div>
+          </section>
+        </div>
+      </div>
+    </template>
+
+    <!-- ================= ADD ================= -->
+    <template v-if="route==='add'">
+      <section class="card ap" @paste="onAddPaste">
+        <label class="small" for="ap-paste" style="font-weight:600">從 Apple Pay 捷徑來的？在這裡貼上</label>
+        <input id="ap-paste" type="text" v-model="apBox" placeholder="長按 → 貼上，商家、金額、卡片會自動填好" autocomplete="off">
+        <p class="small" v-if="apMsg" :class="apMsg.ok?'':'bad'" style="margin:6px 0 0">{{ apMsg.text }}</p>
+      </section>
+      <section class="card" @paste="onAddPaste">
+        <tx-fields :f="addForm" pfx="add"></tx-fields>
+      </section>
+      <button class="btn" :disabled="!addValid" @click="saveAdd">儲存這筆</button>
+      <p class="small muted">直接入帳，不會進待確認。之後匯入帳單時，同卡、同金額、日期差 3 天內的紀錄會被標成可能重複。</p>
+    </template>
+
+    <!-- ================= CARDS ================= -->
+    <template v-if="route==='cards'">
+      <section class="card">
+        <h2>刷哪張？</h2>
+        <div class="fields">
+          
+          <input id="rec-merchant" type="text" v-model="rec.merchant" placeholder="輸入商家，例如：50嵐、蝦皮、全聯" autocomplete="off" aria-label="商家">
+          <div class="chips" v-if="recSuggest.length" style="margin-top:-4px">
+            <button type="button" class="chip small" v-for="s in recSuggest" :key="s" @click="rec.merchant=s">{{ s }}</button>
+          </div>
+          <div class="row2">
+            <input id="rec-amount" inputmode="decimal" v-model="rec.amount" placeholder="金額（選填）" class="num" aria-label="金額">
+            <select id="rec-ch" v-model="rec.ch" aria-label="付款方式"><option value="auto">自動判斷（{{ CH[recCh] }}）</option><option v-for="(v,k) in CH" :key="k" :value="k">{{ v }}</option></select>
+          </div>
+        </div>
+        <template v-if="recResult.length">
+          <div class="bestbox" v-if="recBest">
+            <span class="label">建議刷</span>
+            <div class="bestline"><b class="bestcard">{{ recBest.c.name }}</b><span class="num bestrate">{{ recBest.rate }}%</span></div>
+            <div class="bestplan" v-if="recBest.plan">先切換到「{{ recBest.plan }}」</div>
+            <div class="bestamt num" v-if="recAmt">回饋約 {{ money(recBest.reward) }}<span v-if="recBest.capped" class="small">（已到上限）</span></div>
+            <div class="why">{{ recBest.what }}<template v-if="recBest.extra.length">＋{{ recBest.extra.join('＋') }}</template></div>
+            <div class="why" v-for="n in recBest.notes" :key="n">・{{ n }}</div>
+            <div class="why" v-if="recBest.soon" style="color:var(--warn)">・這個優惠 {{ recBest.soon }} 到期</div>
+            <div class="why" v-if="recBest.plan">・{{ recBest.c.name }}一天只能用一個方案，同一天的其他消費也會套用這個方案</div>
+          </div>
+          <div v-else class="small muted" style="margin-top:12px">沒有卡片對這個商家有回饋。</div>
+          <div class="note info" v-if="recAi" style="margin-top:10px">Claude：{{ recAi.fullName || rec.merchant }}<template v-if="recAi.category">（{{ recAi.category }}）</template>。{{ recAi.reason }}</div>
+          <div class="reco" style="margin-top:10px">
+            <div class="recrow" v-for="r in recOthers" :key="r.c.id">
+              <span><b>{{ r.c.name }}</b><span class="muted small" v-if="r.plan">　{{ r.plan }}</span></span>
+              <span class="r num">{{ r.none ? '—' : (recAmt ? money(r.reward) + '・' : '') + r.rate + '%' }}</span>
+              <span class="why">{{ r.none ? '還沒設定回饋規則' : (r.what || '一般消費') }}</span>
+            </div>
+          </div>
+          <label class="fld small" style="margin-top:10px"><span>{{ rec.cat ? '分類' : '判斷為「' + (recCat || '未分類') + '」，不對可以改' }}</span>
+            <select id="rec-cat" v-model="rec.cat"><option value="">依商家自動判斷</option><option v-for="c in catsSorted" :value="c.name">{{ c.name }}</option></select></label>
+        </template>
+        <p class="small muted" style="margin:8px 0 0" v-else>輸入商家就會顯示最適合的卡和方案；填金額會算出回饋。</p>
+      </section>
+
+      <button class="cc" v-for="c in cardsSorted" :key="c.id" @click="openCard(c)">
+        <span class="top"><b>{{ c.name }}</b><span class="pan num">•••• {{ c.last4 || '----' }}</span></span>
+        <span class="sp num">{{ money(cardSpend(c)) }}</span>
+        <span class="small muted">本期 {{ periodOf(c).label }}</span>
+        <span class="meta">
+          <span class="pill acc">{{ GROUP[c.owner||'a'].name }}的卡</span>
+          <span class="pill">結帳日 {{ c.statementDay || '未填' }}</span>
+          <span class="pill">繳款日 {{ c.dueDay || '未填' }}</span>
+          <span class="pill" :class="nextDue(c).days<=3?'warn':'acc'" v-if="nextDue(c)">{{ nextDue(c).days===0?'今天繳款':nextDue(c).days+' 天後繳款' }}</span>
+          <span class="pill" v-if="c.needsPlanSwitch">需切換方案</span>
+          <span class="pill" v-if="cardRewards(c).length">{{ cardRewards(c).length }} 條回饋規則<template v-if="c.rewardsUpdatedAt">・{{ fmtDate(c.rewardsUpdatedAt) }}</template></span>
+          <span class="pill warn" v-else>回饋規則待補</span>
+        </span>
+      </button>
+      <div v-if="!S.cards.length" class="empty">還沒有卡片。</div>
+      <button class="btn ghost" @click="openCard(null)">＋ 新增卡片</button>
+    </template>
+
+    <!-- ================= SETTINGS ================= -->
+    <template v-if="route==='setup'">
+      <section class="card">
+        <h2>成員</h2>
+        <div class="row2">
+          <label class="fld"><span>成員 1（帳本擁有者）</span><input id="mem-a" type="text" v-model="mem.a" @change="saveNames"></label>
+          <label class="fld"><span>成員 2</span><input id="mem-b" type="text" v-model="mem.b" @change="saveNames"></label>
+        </div>
+        <p class="small muted" style="margin:8px 0 0">目前登入：<b>{{ GROUP[meKey].name }}</b>　<button class="linkbtn small" @click="signOut">登出</button></p>
+      </section>
+      <section class="card" style="padding-block:4px">
+        <button class="navli" @click="go('cats')"><span>分類管理</span><span class="small muted">{{ S.cats.length }} 個分類</span><i v-html="I.chev"></i></button>
+        <button class="navli" @click="go('recurring')"><span>分期與訂閱</span><span class="small muted">{{ installments.length + subs.length }} 項</span><i v-html="I.chev"></i></button>
+        <button class="navli" @click="go('cards')"><span>卡片與回饋規則</span><span class="small muted">{{ S.cards.length }} 張</span><i v-html="I.chev"></i></button>
+        <button class="navli" @click="go('inbox')"><span>匯入（貼上文字）</span><i v-html="I.chev"></i></button>
+      </section>
+      <section class="card">
+        <h2>兩人共用</h2>
+        <p class="small muted" style="margin:0">兩個人各用自己的密碼登入同一本帳。每個人只看得到自己的卡；沒有分帳的消費，只有付款的人和記這筆的人看得到。</p>
+      </section>
+      <section class="card">
+        <h2>iPhone 捷徑（Apple Pay）</h2>
+        <p class="small muted" style="margin:0">捷徑最後的「打開 URL」填：<br><b style="word-break:break-all">{{ siteUrl }}#add</b></p>
+      </section>
+      <section class="card" v-if="meKey==='a'">
+        <h2>搬入測試版資料</h2>
+        <p class="small muted" style="margin:0 0 8px">選擇 Claude 給你的 ledger-export.json，會把卡片、分類、規則、回饋與消費紀錄寫進這本帳。同一筆資料重複匯入會覆蓋，不會變兩筆。</p>
+        <input type="file" accept="application/json,.json" @change="importExport" :disabled="mig.busy" style="max-width:100%">
+        <p class="small" v-if="mig.msg" style="margin:8px 0 0">{{ mig.msg }}</p>
+      </section>
+    </template>
+
+    <!-- ================= CATEGORIES ================= -->
+    <template v-if="route==='cats'">
+      <section class="card">
+        <h2>分類<span class="muted small" style="font-weight:400">點分類可以改名、換顏色、設預算</span></h2>
+        <div class="list">
+          <template v-for="(c,i) in catsSorted" :key="c.id">
+            <div class="li" :style="dotOf(c.name)">
+              <button class="t linkbtn" style="color:var(--fg);display:flex;gap:8px;align-items:center;text-align:left" @click="catEdit.id===c.id ? (catEdit.id='') : editCat(c)"><i class="dot"></i>{{ c.name }}<span class="small muted" style="font-weight:400">{{ usage(c.name) }} 筆<template v-if="c.budget">・預算 {{ money(c.budget) }}</template></span></button>
+              <span class="inline" style="gap:4px"><button class="iconbtn" :disabled="i===0" @click="moveCat(c,-1)" aria-label="上移">↑</button><button class="iconbtn" :disabled="i===catsSorted.length-1" @click="moveCat(c,1)" aria-label="下移">↓</button></span>
+            </div>
+            <div v-if="catEdit.id===c.id" class="fields" style="padding:8px 0 16px;border-bottom:1px solid var(--line)">
+              <div class="row2">
+                <label class="fld"><span>名稱</span><input :id="'cat-n-'+c.id" type="text" v-model="catEdit.name"></label>
+                <label class="fld"><span>每月預算（選填）</span><input :id="'cat-b-'+c.id" inputmode="numeric" v-model="catEdit.budget" class="num" placeholder="不設"></label>
+              </div>
+              <div class="fld"><span class="lbl">顏色</span><div class="chips"><button type="button" v-for="k in COLORS" :key="k" class="chip" :class="{on:catEdit.color===k}" style="padding:6px" @click="catEdit.color=k" :aria-label="'顏色 '+k"><i class="dot" :style="{'--dot':'var(--c'+k+')',width:'18px',height:'18px'}"></i></button></div></div>
+              <p class="small muted" style="margin:0" v-if="catEdit.name.trim() && catEdit.name.trim()!==c.name">改名後，{{ usage(c.name) }} 筆消費和相關規則會一起改成新名稱。</p>
+              <p class="small" style="margin:0;color:var(--bad)" v-if="catEdit.msg">{{ catEdit.msg }}</p>
+              <div v-if="catEdit.delId===c.id" class="note" style="display:grid;gap:8px">刪除後，{{ usage(c.name) }} 筆消費要移到：
+                <select :id="'cat-mv-'+c.id" v-model="catEdit.moveTo"><option v-for="o in catsSorted.filter(x=>x.id!==c.id)" :key="o.id" :value="o.name">{{ o.name }}</option></select></div>
+              <div class="btnrow">
+                <button class="btn danger" :class="{arm:catEdit.delId===c.id}" :disabled="catEdit.busy" @click="deleteCat(c)">{{ catEdit.delId===c.id ? '確定刪除並移動' : '刪除分類' }}</button>
+                <button class="btn" :disabled="catEdit.busy || !catEdit.name.trim()" @click="saveCat">{{ catEdit.busy ? '儲存中…' : '儲存' }}</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+      <section class="card">
+        <h2>新增分類</h2>
+        <div class="inline"><input id="new-cat" type="text" v-model="newCat" placeholder="分類名稱"><button class="btn" style="min-height:44px" @click="addCat">新增</button></div>
+      </section>
+      <section class="card" style="padding-block:4px">
+        <button class="navli" @click="go('rules')"><span>自動分類規則（進階）<br><span class="small muted">依商家名稱自動帶出分類，平常不用動</span></span><span class="small muted">{{ S.rules.length }} 條</span><i v-html="I.chev"></i></button>
+      </section>
+    </template>
+
+    <!-- ================= TRANSACTIONS ================= -->
+    <template v-if="route==='tx'">
+      <section class="card" style="display:grid;gap:10px">
+        <input id="tx-q" type="text" v-model="flt.q" placeholder="搜尋商家或備註">
+        <div class="seg"><button :class="{on:flt.payer==='all'}" @click="flt.payer='all'">全部</button><button :class="{on:flt.payer==='a'}" @click="flt.payer='a'">{{ GROUP.a.name }}付</button><button :class="{on:flt.payer==='b'}" @click="flt.payer='b'">{{ GROUP.b.name }}付</button><button :class="{on:flt.payer==='company'}" @click="flt.payer='company'">公司</button></div>
+        <div class="row2">
+          <select id="tx-cat" v-model="flt.cat"><option value="">所有分類</option><option v-for="c in catsSorted" :value="c.name">{{ c.name }}</option></select>
+          <select id="tx-card" v-model="flt.card"><option value="">所有付款方式</option><option v-for="c in cardsSorted" :value="c.id">{{ c.name }}</option><option value="none">現金／轉帳／電子支付</option></select>
+        </div>
+        <div class="small" style="display:flex;justify-content:space-between"><span class="muted">{{ txList.length }} 筆</span><b class="num">合計 {{ money(sum(txList, t => t.amount)) }}</b></div>
+      </section>
+      <section class="card ledger" v-if="txGroups.length" style="padding-top:4px">
+        <template v-for="g in txGroups" :key="g.date">
+          <div class="daylabel"><span>{{ dayLabel(g.date) }}</span><span class="num">{{ money(g.total) }}</span></div>
+          <button class="tx" v-for="t in g.items" :key="t.id" :style="dotOf(t.category)" @click="openTx(t)">
+            <span class="ic">{{ (t.category||'其')[0] }}</span>
+            <span class="m">{{ t.merchant || t.category }}</span>
+            <span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
+            <span class="sub"><span>{{ t.category }}</span><span>・{{ payLabel(t) }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.split && t.split.mode && t.split.mode!=='none'" class="pill acc">{{ SPLIT[t.split.mode] }}</span><span v-if="t.createdBy && t.createdBy!==meKey" class="pill">由{{ nameOf(t.createdBy) }}記</span><span v-if="t.installment && t.installment.total" class="pill">分期 {{ t.installment.no }}/{{ t.installment.total }}</span><span v-if="t.source==='manual'" class="pill">手動</span><span v-if="t.note">{{ t.note }}</span></span>
+          </button>
+        </template>
+      </section>
+      <div v-else class="empty">沒有符合的消費</div>
+      <button class="linkbtn" v-if="flt.q||flt.cat||flt.card||flt.payer!=='all'" @click="Object.assign(flt,{q:'',cat:'',card:'',payer:'all'})">清除篩選</button>
+    </template>
+
+    <!-- ================= INBOX ================= -->
+    <template v-if="route==='inbox'">
+      <section class="card">
+        <h2>貼上 iPhone 拷貝的文字<span class="pill acc">免費・不經過 AI</span></h2>
+        <p class="small muted" style="margin:0 0 8px">在照片或通知畫面長按文字 → 全選 → 拷貝，貼到這裡。目前看得懂：UBear 刷卡通知、永豐 LINE 刷卡通知、台新 Richart App 消費明細、國泰 App 消費明細與「【刷卡交易】」通知，以及帳單明細（日期 日期 商家 金額）。好幾張截圖的文字可以一次貼上。</p>
+        <textarea id="inbox-text" v-model="txt.value" rows="5" placeholder="信用卡消費660元通知&#10;卡別：…&#10;授權時間：115/11/18 01:14:41&#10;消費金額：660元&#10;…" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);font:inherit;color:inherit"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" style="flex:1" :disabled="txt.busy || !txt.value.trim()" @click="importText">{{ txt.busy ? '解析中…' : '解析並放到待確認' }}</button>
+          <button class="btn ghost" :disabled="txt.busy || !txt.value" @click="txt.value=''">清空</button>
+        </div>
+      </section>
+      <div class="list card" v-if="imp.msgs.length" style="padding-block:4px">
+        <div class="li" v-for="(m,i) in imp.msgs" :key="i"><span class="t small">{{ m.name }}</span><span class="small muted" style="flex:1;min-width:0">{{ m.state }}</span><button class="linkbtn small" style="color:var(--muted)" aria-label="移除這則訊息" @click="imp.msgs.splice(i,1)">✕</button></div>
+        <div class="li" v-if="imp.msgs.length>1"><span></span><button class="linkbtn small" style="color:var(--muted)" @click="imp.msgs.splice(0)">全部清除</button></div>
+      </div>
+
+      <section class="card" v-for="g in pendingGroups" :key="g.id">
+        <h2>{{ g.items.length }} 筆待確認<span class="muted small" style="font-weight:400">共 {{ money(g.total) }}</span></h2>
+        <div class="note" v-if="g.mismatch" style="margin-bottom:8px">辨識加總 {{ money(g.total) }} 和帳單合計 {{ money(g.info.statementTotal) }} 不一致，可能漏了幾筆，請對照截圖。</div>
+        <label class="fld" style="margin-bottom:8px"><span>這批是哪張卡</span>
+          <select :id="'grp-card-'+g.id" :value="g.items[0].cardId || ''" @change="setPendingCard(g, $event.target.value)"><option value="">未指定／非信用卡</option><option v-for="c in cardsSorted" :value="c.id">{{ c.name }} ••{{ c.last4 }}</option></select></label>
+        <div class="ledger">
+          <div v-for="t in g.items" :key="t.id" class="tx" :style="dotOf(t.category)" style="cursor:default">
+            <span class="ic">{{ (t.category||'其')[0] }}</span>
+            <span class="m">{{ t.merchant }}</span>
+            <span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
+            <span class="sub"><span>{{ dayLabel(t.date) }}・{{ t.category }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.dupOf" class="pill warn">可能重複</span>
+              <button class="linkbtn small" @click="openTx(t)">修改</button><button class="linkbtn small" style="color:var(--bad)" @click="dropPending(t)">刪除</button></span>
+          </div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px" @click="confirmGroup(g)">全部確認入帳</button>
+      </section>
+      <div v-if="!pendingGroups.length && !imp.busy" class="empty">沒有待確認的消費。</div>
+    </template>
+
+    <!-- ================= REWARD RULES PER CARD ================= -->
+    <template v-if="route==='rewards'">
+      <section class="card" v-if="!rwCard">
+        <h2>選擇卡片</h2>
+        <div class="list">
+          <button class="navli" v-for="c in cardsSorted" :key="c.id" @click="rwCardId=c.id"><span>{{ c.name }} <span class="muted num small">••{{ c.last4 }}</span></span><span class="small muted">{{ cardRewards(c).length }} 條</span><i v-html="I.chev"></i></button>
+        </div>
+      </section>
+      <template v-else>
+        <div class="cc" style="cursor:default">
+          <span class="top"><b>{{ rwCard.name }}</b><span class="pan num">•••• {{ rwCard.last4 || '----' }}</span></span>
+          <span class="small muted">{{ rwRules.length }} 條回饋規則<template v-if="rwCard.rewardsUpdatedAt">・{{ fmtDate(rwCard.rewardsUpdatedAt) }} 更新</template></span>
+        </div>
+
+        <section class="card">
+          <h2>更新回饋規則</h2>
+          <p class="small muted" style="margin:0">把官網網址或活動說明傳給 Claude，請它幫你整理成規則並更新到這裡；也可以在下方手動新增。</p>
+        </section>
+
+        <div class="note info" v-if="upd.step">{{ upd.step }}</div>
+        <div class="note" v-if="upd.err">{{ upd.err }}</div>
+
+        <section class="card" v-if="previewDiff" style="border-color:var(--accent)">
+          <h2>整理結果（還沒套用）</h2>
+          <p class="small muted" style="margin:0 0 8px" v-if="upd.summary">{{ upd.summary }}</p>
+          <div class="list">
+            <div class="li" v-for="x in previewDiff.rows" :key="x.r.name">
+              <span class="t">{{ x.r.name }} <span v-if="x.tag" class="pill acc">{{ x.tag }}</span></span><span class="num">{{ x.r.rate }}%</span>
+              <span class="d">{{ ruleScope(x.r) }}<template v-if="x.r.validTo">・至 {{ x.r.validTo }}</template><template v-if="x.r.note">・{{ x.r.note }}</template></span>
+            </div>
+          </div>
+          <p class="small" style="color:var(--bad);margin:8px 0 0" v-if="previewDiff.removed.length">會移除：{{ previewDiff.removed.map(r=>r.name).join('、') }}</p>
+          <div class="btnrow" style="margin-top:12px">
+            <button class="btn ghost" @click="upd.preview=null">不要套用</button>
+            <button class="btn" :disabled="upd.busy" @click="applyPreview">套用（取代這張卡的規則）</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>目前的回饋規則<button class="more" @click="rw.open=!rw.open">{{ rw.open?'收起':'＋ 手動新增' }}</button></h2>
+          <div class="fields" v-if="rw.open" style="margin-bottom:12px">
+            <div class="row2"><label class="fld"><span>名稱</span><input id="rw-n" type="text" v-model="rw.name" placeholder="例如：好饗刷：餐飲"></label><label class="fld"><span>回饋 %</span><input id="rw-r" inputmode="decimal" v-model="rw.rate" class="num"></label></div>
+            <div class="fld"><span class="lbl">限定分類（不選＝全部）</span><div class="chips"><button type="button" v-for="c in catsSorted" :key="c.id" class="chip" :class="{on:rw.cats.includes(c.name)}" @click="toggleIn(rw.cats,c.name)">{{ c.name }}</button></div></div>
+            <div class="fld"><span class="lbl">限定通路（不選＝全部）</span><div class="chips"><button type="button" v-for="(v,k) in CH" :key="k" class="chip" :class="{on:rw.channels.includes(k)}" @click="toggleIn(rw.channels,k)">{{ v }}</button></div></div>
+            <div class="row2"><label class="fld"><span>商店名稱（選填）</span><input id="rw-k" type="text" v-model="rw.keywords" placeholder="用逗號分開"></label><label class="fld"><span>每月上限（選填）</span><input id="rw-c" inputmode="decimal" v-model="rw.cap" class="num"></label></div>
+            <label class="check"><input id="rw-s" type="checkbox" v-model="rw.stack"> 可以和一般回饋疊加（加碼）</label>
+            <button class="btn" @click="addReward" :disabled="!rw.name.trim() || !(Number(rw.rate)>0)">新增回饋規則</button>
+          </div>
+          <div class="list" v-if="rwRules.length">
+            <div class="li" v-for="r in rwRules" :key="r.id">
+              <span class="t">{{ r.name }}　<b class="num">{{ r.rate }}%</b></span>
+              <button class="linkbtn small" :style="armRw===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delReward(r)">{{ armRw===r.id?'確定刪除':'刪除' }}</button>
+              <span class="d">{{ ruleScope(r) }}<template v-if="r.validTo">・至 {{ r.validTo }}</template><template v-if="r.note">・{{ r.note }}</template><template v-if="r.validTo && r.validTo < new Date().toISOString().slice(0,10)">・<b style="color:var(--bad)">已過期</b></template></span>
+            </div>
+          </div>
+          <div v-else class="small muted">還沒有回饋規則。</div>
+        </section>
+      </template>
+    </template>
+
+    <!-- ================= RULES ================= -->
+    <template v-if="route==='rules'">
+      <section class="card">
+        <h2>試試看</h2>
+        <div class="row2"><input id="rt-m" type="text" v-model="rt.merchant" placeholder="商家名稱"><input id="rt-a" inputmode="decimal" v-model="rt.amount" placeholder="金額（選填）"></div>
+        <p class="small" style="margin:8px 0 0" v-if="rt.merchant">
+          <template v-if="ruleTest">分到 <b>{{ ruleTest.category || '（不變）' }}</b>，{{ ruleTest.payer==='company'?'公司付':'個人付' }}　<span class="muted">符合「{{ ruleTest.rule.pattern }}」</span></template>
+          <template v-else><span class="muted">沒有符合的規則，會分到「其他」</span></template>
+        </p>
+      </section>
+      <section class="card">
+        <h2>新增規則</h2>
+        <div class="fields">
+          <label class="fld"><span>商家名稱包含</span><input id="rf-p" type="text" v-model="rf.pattern" placeholder="例如：停車"></label>
+          <div class="row2">
+            <label class="fld"><span>金額條件</span><select id="rf-op" v-model="rf.amountOp"><option value="">不限</option><option value="eq">等於</option><option value="gt">大於</option><option value="lt">小於</option></select></label>
+            <label class="fld"><span>金額</span><input id="rf-a" inputmode="decimal" v-model="rf.amount" :disabled="!rf.amountOp"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>分類</span><select id="rf-c" v-model="rf.category"><option value="">不變</option><option v-for="c in catsSorted" :value="c.name">{{ c.name }}</option></select></label>
+            <label class="fld"><span>誰付的</span><select id="rf-y" v-model="rf.payer"><option value="">不變</option><option value="personal">個人</option><option value="company">公司</option></select></label>
+          </div>
+          <button class="btn" @click="addRule" :disabled="!rf.pattern.trim() || (!rf.category && !rf.payer)">新增規則</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>目前規則<span class="muted small" style="font-weight:400">上面的優先</span></h2>
+        <div class="list">
+          <div class="li" v-for="r in rulesSorted" :key="r.id">
+            <span class="t">{{ r.pattern }}</span>
+            <button class="linkbtn small" :style="armRule===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRule(r)">{{ armRule===r.id?'確定刪除':'刪除' }}</button>
+            <span class="d">{{ ruleDesc(r) }}<span v-if="r.origin==='learned'">　・學到的</span></span>
+          </div>
+        </div>
+      </section>
+      <button class="btn" :class="reapply.arm?'':'ghost'" :disabled="reapply.busy || !reapplyCount" @click="doReapply">{{ reapply.busy ? '處理中…' : reapply.arm ? '確定改 '+reapplyCount+' 筆？' : '套用到舊資料（'+reapplyCount+' 筆會改變）' }}</button>
+    </template>
+
+    <!-- ================= RECURRING ================= -->
+    <template v-if="route==='recurring'">
+      <section class="card">
+        <h2>分期</h2>
+        <div class="list" v-if="installments.length">
+          <div class="li" v-for="r in installments" :key="r.id">
+            <span class="t">{{ r.name }} <span class="muted small">{{ (cardById[r.cardId]||{}).name || '' }}</span></span>
+            <span class="num">{{ money(r.amount) }}／期</span>
+            <span class="d">已付 {{ r.paid||0 }}/{{ r.total }} 期・剩 {{ money(r.amount*(r.total-(r.paid||0))) }}<template v-if="(r.paid||0)>=r.total">・已結束</template>
+              <button class="linkbtn small" style="margin-left:8px" @click="bumpInst(r,1)">＋1 期</button><button class="linkbtn small" style="margin-left:8px;color:var(--muted)" @click="bumpInst(r,-1)">−1</button>
+              <button class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
+            <span class="progress"><i :style="{width: Math.min(100,(r.paid||0)/r.total*100)+'%'}"></i></span>
+          </div>
+        </div>
+        <div v-else class="small muted">沒有分期</div>
+      </section>
+      <section class="card">
+        <h2>訂閱與年費</h2>
+        <div class="list" v-if="subs.length">
+          <div class="li" v-for="r in subs" :key="r.id" :style="r.active===false?'opacity:.55':''">
+            <span class="t">{{ r.name }} <span class="muted small">{{ (cardById[r.cardId]||{}).name || '' }}</span></span>
+            <span class="num">{{ money(r.amount) }}{{ r.cycle==='yearly'?'／年':'／月' }}</span>
+            <span class="d">{{ r.active===false?'已停用':'使用中' }}<template v-if="r.cycle==='yearly'">・每月攤提 {{ money(r.amount/12) }}</template>
+              <button class="linkbtn small" style="margin-left:8px" @click="toggleSub(r)">{{ r.active===false?'恢復':'標為已取消' }}</button>
+              <button class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
+          </div>
+        </div>
+        <div class="small" style="margin-top:8px">每月固定支出合計 <b class="num">{{ money(fixedMonthly) }}</b></div>
+      </section>
+      <p class="small muted">要新增分期或訂閱，在「記一筆」選「分期」或「訂閱／年費」就會自動加到這裡。</p>
+    </template>
+
+    <!-- ================= REPORTS ================= -->
+    <template v-if="route==='reports'">
+      <section class="card">
+        <h2>分類 × 月份（{{ scope==='all' ? '共同開銷' : scopeLabel + ' 負擔' }}）</h2>
+        <div class="scroller">
+          <table class="rep num">
+            <thead><tr><th>分類</th><th v-for="m in report.months" :key="m">{{ ymShort(m) }}</th></tr></thead>
+            <tbody>
+              <tr v-for="r in report.rows" :key="r.name"><td :style="dotOf(r.name)" style="font-family:var(--font)"><i class="dot" style="display:inline-block;margin-right:6px"></i>{{ r.name }}</td><td v-for="(v,i) in r.vals" :key="i">{{ v ? money(v) : '—' }}</td></tr>
+              <tr class="tot"><td style="font-family:var(--font)">合計</td><td v-for="(v,i) in report.totals" :key="i">{{ v ? money(v) : '—' }}</td></tr>
+              <template v-if="scope==='all'">
+                <tr><td style="font-family:var(--font)">{{ GROUP.a.name }} 負擔</td><td v-for="(v,i) in report.a" :key="i">{{ v ? money(v) : '—' }}</td></tr>
+                <tr><td style="font-family:var(--font)">{{ GROUP.b.name }} 負擔</td><td v-for="(v,i) in report.b" :key="i">{{ v ? money(v) : '—' }}</td></tr>
+              </template>
+              <tr><td style="font-family:var(--font);color:var(--company)">公司代墊</td><td v-for="(v,i) in report.company" :key="i" style="color:var(--company)">{{ v ? money(v) : '—' }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p class="small muted">依消費日歸到月份。個人的數字是分帳後各自負擔的金額；公司代墊可到「消費明細」篩選「公司」後對照報帳。</p>
+    </template>
+  </main>
+
+  <nav class="tabs" aria-label="主選單">
+    <button class="tab" :class="{on:nav==='home'}" @click="go('')"><span v-html="I.home"></span>總覽</button>
+    <button class="tab" :class="{on:nav==='cards'}" @click="go('cards')"><span v-html="I.card"></span>卡片</button>
+    <button class="tab add" :class="{on:nav==='add'}" @click="go('add')"><span class="plus" v-html="I.plus"></span>記一筆</button>
+    <button class="tab" :class="{on:nav==='setup'}" @click="go('setup')"><span v-html="I.gear"></span>設定</button>
+  </nav>
+
+  <!-- edit tx sheet -->
+  <div class="scrim" v-if="sheet.kind==='tx'" @click.self="closeSheet">
+    <div class="sheet" role="dialog" aria-label="修改消費">
+      <header><h3>修改消費</h3><button class="iconbtn" @click="closeSheet">關閉</button></header>
+      <div class="note" v-if="sheet.tx.dupOf">這筆和已有紀錄的金額、日期很接近，可能重複。</div>
+      <div class="note info" v-if="sheet.tx.settledBy">這筆已在 {{ settledInfo(sheet.tx) }} 結清。修改或刪除不會改變目前的分帳餘額；要重算，先到總覽「復原這次結清」。</div>
+      <tx-fields :f="sheet.f" pfx="edit"></tx-fields>
+      <div class="btnrow">
+        <button class="btn danger" :class="{arm:sheet.arm}" @click="delTx">{{ sheet.arm ? '確定刪除' : '刪除' }}</button>
+        <button class="btn" @click="saveEdit">{{ sheet.tx.status==='pending' ? '儲存並入帳' : '儲存' }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- card sheet -->
+  <div class="scrim" v-if="sheet.kind==='card'" @click.self="closeSheet">
+    <div class="sheet" role="dialog" aria-label="卡片">
+      <header><h3>{{ sheet.card ? sheet.card.name : '新增卡片' }}</h3><button class="iconbtn" @click="closeSheet">關閉</button></header>
+      <div class="fields">
+        <div class="row2">
+          <label class="fld"><span>卡名</span><input id="cf-name" type="text" v-model="sheet.cf.name" placeholder="例如：UBear 卡"></label>
+          <label class="fld"><span>末四碼</span><input id="cf-last4" inputmode="numeric" maxlength="4" v-model="sheet.cf.last4" class="num" placeholder="0000"></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>結帳日（選填）</span><input id="cf-sd" inputmode="numeric" v-model="sheet.cf.statementDay" placeholder="1–31"></label>
+          <label class="fld"><span>繳款日（選填）</span><input id="cf-dd" inputmode="numeric" v-model="sheet.cf.dueDay" placeholder="1–31"></label>
+        </div>
+        <div class="fld"><span class="lbl">持卡人</span><div class="seg"><button type="button" :class="{on:sheet.cf.owner==='a'}" @click="sheet.cf.owner='a'">{{ GROUP.a.name }}</button><button type="button" :class="{on:sheet.cf.owner==='b'}" @click="sheet.cf.owner='b'">{{ GROUP.b.name }}</button></div></div>
+        <label class="check"><input id="cf-plan" type="checkbox" v-model="sheet.cf.needsPlanSwitch"> 這張卡要切換權益方案</label>
+        <div class="btnrow">
+          <button class="btn danger" v-if="sheet.card" :class="{arm:sheet.arm}" @click="delCard">{{ sheet.arm ? '確定刪除' : '刪除卡片' }}</button>
+          <button class="btn" :disabled="!cardValid" @click="saveCard">儲存卡片</button>
+        </div>
+        <p class="small muted" style="margin:0" v-if="sheet.cf.last4 && !/^\\d{4}$/.test(String(sheet.cf.last4))">末四碼要是 4 位數字。</p>
+      </div>
+
+      <template v-if="sheet.card">
+
+
+        <section class="card">
+          <h2>回饋規則<button class="more" @click="openRewards(sheet.card)">管理與更新 ›</button></h2>
+          <div class="list" v-if="cardRewards(sheet.card).length">
+            <div class="li" v-for="r in cardRewards(sheet.card).slice().sort((a,b)=>b.rate-a.rate).slice(0,5)" :key="r.id"><span class="t">{{ r.name }}</span><span class="num">{{ r.rate }}%</span></div>
+          </div>
+          <div v-else class="small muted">還沒有回饋規則，刷卡推薦會略過這張卡。</div>
+          <p class="small muted" style="margin:6px 0 0" v-if="cardRewards(sheet.card).length > 5">還有 {{ cardRewards(sheet.card).length - 5 }} 條</p>
+        </section>
+
+        <section class="card">
+          <h2>本期消費<span class="muted small" style="font-weight:400">{{ periodOf(sheet.card).label }}</span></h2>
+          <div class="ledger" v-if="cardTx.length">
+            <button class="tx" v-for="t in cardTx" :key="t.id" :style="dotOf(t.category)" @click="openTx(t)">
+              <span class="ic">{{ (t.category||'其')[0] }}</span><span class="m">{{ t.merchant }}</span><span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
+              <span class="sub"><span>{{ dayLabel(t.date) }}・{{ t.category }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span></span>
+            </button>
+          </div>
+          <div v-else class="small muted">這期沒有消費。</div>
+        </section>
+      </template>
+    </div>
+  </div>
+
+  <div class="toast" v-if="toast.msg" role="status"><span>{{ toast.msg }}</span><button v-if="toast.label" @click="toast.fn && toast.fn(); toast.msg=''">{{ toast.label }}</button><button aria-label="關閉通知" style="color:inherit;opacity:.7;font-weight:400" @click="toast.msg=''">✕</button></div>
+</div>`
+};
+
+createApp(App).mount('#app');
+boot();
+})();
+</script>
+
+</body>
+</html>
