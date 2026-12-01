@@ -54,6 +54,49 @@ img { max-width: 100% }
   --c8:#D894C3; --c9:#A68CE8; --c10:#E57AA5; --c11:#9DB262; --c12:#D08A62; --c13:#A6AEB0; --c14:#5CC27A;
   color-scheme: dark }
 
+
+/* colour themes (設定 → 主題): only the accent changes; light or dark still follows the phone */
+html:root[data-skin="honey"] { --accent:#A86A00; --accent-ink:#FFFFFF; --accent-soft:#FCEBC7 }
+html:root[data-skin="peach"] { --accent:#D9483B; --accent-ink:#FFFFFF; --accent-soft:#FDE2DD }
+html:root[data-skin="lavender"] { --accent:#6D4AE8; --accent-ink:#FFFFFF; --accent-soft:#E8E0FF }
+html:root[data-skin="ocean"] { --accent:#1F6FD1; --accent-ink:#FFFFFF; --accent-soft:#DCEAFB }
+html:root[data-skin="matcha"] { --accent:#4E8A1E; --accent-ink:#FFFFFF; --accent-soft:#E3F0D2 }
+html:root[data-skin="sakura"] { --accent:#C2367A; --accent-ink:#FFFFFF; --accent-soft:#FBDDEB }
+html:root[data-skin="sunset"] { --accent:#C2560F; --accent-ink:#FFFFFF; --accent-soft:#FDE5D3 }
+@media (prefers-color-scheme: dark) {
+  html:root[data-skin="honey"]:not([data-theme="light"]) { --accent:#F5B83D; --accent-ink:#2A1A00; --accent-soft:#3A2C10 }
+  html:root[data-skin="peach"]:not([data-theme="light"]) { --accent:#FF7A6B; --accent-ink:#2B0904; --accent-soft:#42201B }
+  html:root[data-skin="lavender"]:not([data-theme="light"]) { --accent:#B79CFF; --accent-ink:#1B0F36; --accent-soft:#2E2350 }
+  html:root[data-skin="ocean"]:not([data-theme="light"]) { --accent:#5EA8FF; --accent-ink:#021A36; --accent-soft:#142B47 }
+  html:root[data-skin="matcha"]:not([data-theme="light"]) { --accent:#9BD35A; --accent-ink:#142400; --accent-soft:#22331A }
+  html:root[data-skin="sakura"]:not([data-theme="light"]) { --accent:#FF7EB6; --accent-ink:#2A0014; --accent-soft:#3D1A2B }
+  html:root[data-skin="sunset"]:not([data-theme="light"]) { --accent:#FF9A4D; --accent-ink:#2B1300; --accent-soft:#44281A }
+}
+html:root[data-theme="dark"][data-skin="honey"] { --accent:#F5B83D; --accent-ink:#2A1A00; --accent-soft:#3A2C10 }
+html:root[data-theme="dark"][data-skin="peach"] { --accent:#FF7A6B; --accent-ink:#2B0904; --accent-soft:#42201B }
+html:root[data-theme="dark"][data-skin="lavender"] { --accent:#B79CFF; --accent-ink:#1B0F36; --accent-soft:#2E2350 }
+html:root[data-theme="dark"][data-skin="ocean"] { --accent:#5EA8FF; --accent-ink:#021A36; --accent-soft:#142B47 }
+html:root[data-theme="dark"][data-skin="matcha"] { --accent:#9BD35A; --accent-ink:#142400; --accent-soft:#22331A }
+html:root[data-theme="dark"][data-skin="sakura"] { --accent:#FF7EB6; --accent-ink:#2A0014; --accent-soft:#3D1A2B }
+html:root[data-theme="dark"][data-skin="sunset"] { --accent:#FF9A4D; --accent-ink:#2B1300; --accent-soft:#44281A }
+
+/* settings tiles */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; min-height: 100px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; text-align: left; color: var(--fg); min-width: 0 }
+.tile .tt { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600 }
+.tile .tt i { display: grid; width: 24px; height: 24px; color: var(--accent) }
+.tile .tt i svg { width: 24px; height: 24px }
+.tile b { font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tile.wide { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center }
+.tile.wide b { font-size: 16px }
+.avs { display: flex }
+.avs i { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 15px; border: 2px solid var(--surface); margin-right: -8px }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px }
+.swatch { display: flex; align-items: center; gap: 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; color: var(--fg); text-align: left; font-weight: 600 }
+.swatch.on { border-color: var(--accent) }
+.swatch .sw { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff }
+.swatch .sw svg { width: 16px; height: 16px }
+
 * { box-sizing: border-box }
 html, body { background: var(--bg); color: var(--fg); overflow-x: clip }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
@@ -75,7 +118,7 @@ button { cursor: pointer }
 /* tab bar */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
-  display: grid; grid-template-columns: repeat(4, 1fr); height: calc(var(--tabh) + env(safe-area-inset-bottom, 0px)) }
+  display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--tabh) + env(safe-area-inset-bottom, 0px)) }
 .tab { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--muted) }
 .tab svg { width: 22px; height: 22px }
 .tab.on { color: var(--accent); font-weight: 700 }
@@ -102,15 +145,15 @@ button { cursor: pointer }
 .hero .big small { font-size: 16px; color: var(--muted); margin-right: 4px; font-family: var(--font) }
 .delta { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--sunk); white-space: nowrap }
 .delta.up { color: var(--bad) } .delta.down { color: var(--good) }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
 .stat { background: var(--sunk); border-radius: 10px; padding: 8px 10px; min-width: 0 }
 .stat b { display: block; font-size: 15px }
 .stat.co b { color: var(--company) }
 
-.quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
-.qbtn { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px; text-align: left; min-width: 0 }
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.qbtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px 6px; text-align: center; min-width: 0; font-size: 14px }
 .qbtn svg { width: 20px; height: 20px; color: var(--accent); flex: none }
-.qbtn .badge { margin-left: auto; background: var(--warn); color: var(--surface); font-size: 12px; border-radius: 999px; padding: 0 7px; font-weight: 700 }
+.qbtn .badge { position: absolute; top: -8px; right: -4px; background: var(--warn); color: var(--surface); font-size: 12px; border-radius: 999px; padding: 0 7px; font-weight: 700 }
 
 /* category bars */
 .cats { display: flex; flex-direction: column; gap: 10px }
@@ -222,6 +265,10 @@ table.rep th, table.rep td { padding: 6px 8px; border-bottom: 1px solid var(--li
 table.rep th:first-child, table.rep td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface) }
 table.rep thead th { color: var(--muted); font-weight: 500 }
 table.rep tr.tot td { font-weight: 700 }
+/* 各自負擔 sits apart from the totals: its own label row and a tinted band */
+table.rep tr.whohead td { padding-top: 14px; border-bottom: 0; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-align: left; font-family: var(--font) }
+table.rep tr.who td { background: var(--accent-soft); border-bottom: 1px solid var(--surface) }
+table.rep tr.who td:first-child { background: var(--accent-soft); padding-left: 14px; font-family: var(--font) }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px) + 12px); z-index: 60;
   background: var(--fg); color: var(--bg); border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; max-width: calc(100% - 32px); font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2) }
@@ -243,7 +290,7 @@ table.rep tr.tot td { font-weight: 700 }
   .rail button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700 }
   .main { max-width: 760px; padding-block: 24px }
   .main.wide { max-width: 1120px }
-  .ovgrid { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start }
+  .ovgrid { max-width: 560px }
   .toast { bottom: 24px }
   .scrim { align-items: center }
   .sheet { border-radius: 18px; max-height: 86vh }
@@ -284,6 +331,12 @@ const store = {};
 
 /* ---------- icons ---------- */
 const I = {
+  users:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="7.5" r="3.5"/><circle cx="16.5" cy="7.5" r="3.5"/><path d="M1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5z"/><path d="M15.8 20c0-2.4-.8-4.5-2.2-6.1.9-.3 1.9-.4 2.9-.4 3.6 0 6 2.9 6 6.5z"/></svg>',
+  palette:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5C6.5 2.5 2 6.6 2 11.8c0 4.7 3.8 8.2 8.4 8.2 1.4 0 2.1-.8 2.1-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.7 1.8-1.7h2.2c3.3 0 5.5-2.2 5.5-5.4C21 5.9 17 2.5 12 2.5zM6.5 12.5a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm3-4.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm5 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm3 4.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="15" cy="6" r="2" fill="currentColor"/><circle cx="8" cy="12" r="2" fill="currentColor"/><circle cx="17" cy="18" r="2" fill="currentColor"/></svg>',
+  wand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9M14 4v3M19 9h-3M17.5 5.5 16 7M6 4l.7 1.6L8.3 6.3 6.7 7 6 8.6 5.3 7 3.7 6.3 5.3 5.6z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/></svg>',
   card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -326,10 +379,37 @@ function canSee(t){
   return p === k;
 }
 const visibleTx = computed(() => S.tx.filter(canSee));
+/* installments / subscriptions belong to whoever pays them; marking one 共用 lets the other person see it too */
+const recOwner = r => r.owner || (r.cardId ? cardOwner(r.cardId) : (r.createdBy || 'a'));
+const recVisible = r => !!r.shared || recOwner(r) === meKey.value;
 const ownCards = computed(() => [...S.cards].filter(c => (c.owner || 'a') === meKey.value).sort((a, b) => (a.order || 0) - (b.order || 0)));
 const SPLIT = { none: '不分帳', equal: '平分', ratio: '依比例', deduct: '扣除後平分', exact: '指定金額' };
+/* ---------- colour themes (saved per device) ---------- */
+const SKINS = [
+  { id: 'mint', name: '薄荷', c: ['#0B7A70', '#3DB6A9'] },
+  { id: 'honey', name: '蜂蜜', c: ['#A86A00', '#F5B83D'] },
+  { id: 'peach', name: '蜜桃', c: ['#D9483B', '#FF7A6B'] },
+  { id: 'lavender', name: '薰衣草', c: ['#6D4AE8', '#B79CFF'] },
+  { id: 'ocean', name: '海洋', c: ['#1F6FD1', '#5EA8FF'] },
+  { id: 'matcha', name: '抹茶', c: ['#4E8A1E', '#9BD35A'] },
+  { id: 'sakura', name: '櫻花', c: ['#C2367A', '#FF7EB6'] },
+  { id: 'sunset', name: '晚霞', c: ['#C2560F', '#FF9A4D'] },
+];
+const skin = ref('mint');
+function applySkin(id){
+  const sk = SKINS.find(x => x.id === id) || SKINS[0]; skin.value = sk.id;
+  const r = document.documentElement;
+  if (sk.id === 'mint') r.removeAttribute('data-skin'); else r.setAttribute('data-skin', sk.id);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) requestAnimationFrame(() => { m.setAttribute('content', getComputedStyle(r).getPropertyValue('--surface').trim() || '#FFFFFF'); });
+}
+function pickSkin(id){ applySkin(id); try { localStorage.setItem('ledger-skin', id); } catch (e) {} }
+try { applySkin(localStorage.getItem('ledger-skin') || 'mint'); } catch (e) { applySkin('mint'); }
+
+/* part of an expense the company pays back (e.g. fuel allowance); the people only carry the rest */
+const effAmt = t => (Number(t.amount) || 0) - (payerOf(t) === 'company' ? 0 : Math.max(0, Number(t.companyPart) || 0));
 function sharesOf(t){
-  const amt = Number(t.amount) || 0; const p = payerOf(t);
+  const amt = effAmt(t); const p = payerOf(t);
   if (p === 'company' || t.kind === 'settle') return { a: 0, b: 0 };
   const s = t.split || { mode: 'none' };
   if (s.mode === 'equal') return { a: amt / 2, b: amt / 2 };
@@ -616,6 +696,10 @@ const TxFields = {
     <div class="fld"><span class="lbl">誰付的</span>
       <div class="seg co"><button type="button" :class="{on:f.payer==='a'}" @click="pickPayer('a')">{{ G.a.name }}</button><button type="button" :class="{on:f.payer==='b'}" @click="pickPayer('b')">{{ G.b.name }}</button><button type="button" class="c" :class="{on:f.payer==='company'}" @click="pickPayer('company')">公司</button></div>
     </div>
+    <label class="fld" v-if="f.payer!=='company'"><span>公司補助（選填，不確定可以之後再補）</span>
+      <input :id="pfx+'-co'" inputmode="decimal" v-model="f.companyPart" class="num" placeholder="0">
+      <span class="small muted" v-if="Number(String(f.companyPart).replace(/,/g,''))>0">自己負擔 {{ money2(Number(String(f.amount).replace(/,/g,''))-Number(String(f.companyPart).replace(/,/g,''))) }}，補助算進「公司代墊」</span>
+    </label>
     <div class="fld" v-if="f.payer!=='company'"><span class="lbl">分帳</span>
       <div class="chips">
         <button type="button" v-for="(v,k) in SPLIT" :key="k" class="chip" :class="{on:f.split.mode===k}" @click="f.split.mode=k">{{ v }}</button>
@@ -640,6 +724,7 @@ const TxFields = {
         <label class="fld"><span>總期數</span><input :id="pfx+'-it'" inputmode="numeric" v-model="f.instTotal" class="num" placeholder="例如 3"></label>
         <label class="fld"><span>這是第幾期</span><input :id="pfx+'-in'" inputmode="numeric" v-model="f.instNo" class="num" placeholder="1"></label>
       </div>
+      <p class="small muted" style="margin:0" v-if="pfx==='add' && f.kind==='installment' && Number(f.instTotal) > (Number(f.instNo)||1)">存檔後會自動建立第 {{ (Number(f.instNo)||1)+1 }}～{{ f.instTotal }} 期，每個月同一天各一筆。</p>
       <div class="seg" v-if="f.kind==='subscription'"><button type="button" :class="{on:f.subCycle==='monthly'}" @click="f.subCycle='monthly'">每月</button><button type="button" :class="{on:f.subCycle==='yearly'}" @click="f.subCycle='yearly'">每年</button></div>
       <div class="small muted" v-if="f.kind!=='none'">會自動加到「分期與訂閱」，同名的會更新進度。</div>
     </div>
@@ -652,7 +737,8 @@ const App = {
   components: { TxFields },
   setup(){
     const route = ref((location.hash || '').replace('#', ''));
-    window.addEventListener('hashchange', () => { route.value = (location.hash || '').replace('#', ''); window.scrollTo(0, 0); });
+    const prevRoute = ref('');
+    window.addEventListener('hashchange', () => { prevRoute.value = route.value; route.value = (location.hash || '').replace('#', ''); window.scrollTo(0, 0); });
     const go = r => { if ((location.hash || '').replace('#', '') === r) { route.value = r; return; } location.hash = r; };
     const back = () => { if (history.length > 1) history.back(); else go(''); };
 
@@ -684,8 +770,8 @@ const App = {
     const scope = ref('');
     watch(meKey, k => { if (!scope.value) scope.value = k; }, { immediate: true });
     const scopeLabel = computed(() => scope.value === 'all' ? '共同開銷' : nameOf(scope.value));
-    const shareIn = (t, sc) => { if (payerOf(t) === 'company') return 0; if (sc === 'all') return isShared(t) ? Number(t.amount) || 0 : 0; return sharesOf(t)[sc] || 0; };
-    const companyIn = (t, sc) => payerOf(t) === 'company' && sc !== 'all' && (cardOwner(t.cardId) === sc || t.createdBy === sc) ? Number(t.amount) || 0 : 0;
+    const shareIn = (t, sc) => { if (payerOf(t) === 'company') return 0; if (sc === 'all') return isShared(t) ? effAmt(t) : 0; return sharesOf(t)[sc] || 0; };
+    const companyIn = (t, sc) => { if (sc === 'all') return 0; if (payerOf(t) === 'company') return (cardOwner(t.cardId) === sc || t.createdBy === sc) ? Number(t.amount) || 0 : 0; return payerOf(t) === sc ? Math.max(0, Number(t.companyPart) || 0) : 0; };
 
     /* overview numbers */
     function monthStats(m, sc){
@@ -723,7 +809,7 @@ const App = {
     const balance = computed(() => {
       const net = { a: 0, b: 0 };
       openSplits.value.forEach(t => {
-        const amt = Number(t.amount) || 0, p = payerOf(t); if (net[p] === undefined) return;
+        const amt = effAmt(t), p = payerOf(t); if (net[p] === undefined) return;
         const sh = sharesOf(t); net[p] += amt; net.a -= sh.a; net.b -= sh.b;
       });
       const v = Math.round(net.a);
@@ -775,30 +861,32 @@ const App = {
     const cardsWithoutDue = computed(() => ownCards.value.filter(c => !c.dueDay).length);
 
     /* recurring */
-    const installments = computed(() => S.recurring.filter(r => r.kind === 'installment'));
-    const subs = computed(() => S.recurring.filter(r => r.kind === 'subscription'));
+    const installments = computed(() => S.recurring.filter(r => r.kind === 'installment' && recVisible(r)));
+    const subs = computed(() => S.recurring.filter(r => r.kind === 'subscription' && recVisible(r)));
     const fixedMonthly = computed(() => sum(installments.value.filter(r => (r.paid || 0) < (r.total || 0)), r => r.amount) + sum(subs.value.filter(r => r.active !== false), r => r.cycle === 'yearly' ? r.amount / 12 : r.amount));
 
     /* ---------- add / edit form ---------- */
     const myCards = ownCards;
-    const blankForm = () => { const c = myCards.value[0] || cardsSorted.value[0]; return { amount: '', merchant: '', category: '', pay: c ? 'card:' + c.id : 'cash', date: todayStr(), payer: c ? cardOwner(c.id) : meKey.value, split: { mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, kind: 'none', instTotal: '', instNo: '1', subCycle: 'monthly', note: '', catTouched: false, payerTouched: false }; };
+    const blankForm = () => { const c = myCards.value[0] || cardsSorted.value[0]; return { amount: '', merchant: '', category: '', pay: c ? 'card:' + c.id : 'cash', date: todayStr(), payer: c ? cardOwner(c.id) : meKey.value, split: { mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, companyPart: '', kind: 'none', instTotal: '', instNo: '1', subCycle: 'monthly', note: '', catTouched: false, payerTouched: false }; };
     const addForm = reactive(blankForm());
     watch(() => S.cards.length, (n, o) => { if (n && !o && addForm.pay === 'cash' && !addForm.amount) Object.assign(addForm, blankForm()); });
-    const fromTx = t => { const r = t.recurringId ? S.recurring.find(x => x.id === t.recurringId) : null; return { amount: String(t.amount), merchant: t.merchant || '', category: t.category || '', pay: t.cardId ? 'card:' + t.cardId : (t.paymentMethod || 'cash'), date: t.date || todayStr(), payer: payerOf(t), split: Object.assign({ mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, t.split || {}), kind: t.installment && t.installment.total ? 'installment' : (r && r.kind === 'subscription' ? 'subscription' : 'none'), instTotal: t.installment && t.installment.total ? String(t.installment.total) : '', instNo: t.installment && t.installment.no ? String(t.installment.no) : '1', subCycle: r && r.cycle || 'monthly', note: t.note || '', catTouched: true, payerTouched: true }; };
+    const fromTx = t => { const r = t.recurringId ? S.recurring.find(x => x.id === t.recurringId) : null; return { amount: String(t.amount), merchant: t.merchant || '', category: t.category || '', pay: t.cardId ? 'card:' + t.cardId : (t.paymentMethod || 'cash'), date: t.date || todayStr(), payer: payerOf(t), split: Object.assign({ mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, t.split || {}), companyPart: t.companyPart ? String(t.companyPart) : '', kind: t.installment && t.installment.total ? 'installment' : (r && r.kind === 'subscription' ? 'subscription' : 'none'), instTotal: t.installment && t.installment.total ? String(t.installment.total) : '', instNo: t.installment && t.installment.no ? String(t.installment.no) : '1', subCycle: r && r.cycle || 'monthly', note: t.note || '', catTouched: true, payerTouched: true }; };
     const num = v => Number(String(v === undefined || v === null ? '' : v).replace(/[,\s]/g, '')) || 0;
     const toTx = f => { const isCard = String(f.pay).startsWith('card:'); const sp = f.payer === 'company' ? { mode: 'none' } : { mode: f.split.mode, ratioA: num(f.split.ratioA), deductA: num(f.split.deductA), deductB: num(f.split.deductB), exactA: num(f.split.exactA) };
-      return { amount: num(f.amount), merchant: (f.merchant || '').trim(), category: f.category || '其他', cardId: isCard ? f.pay.slice(5) : null, paymentMethod: isCard ? 'card' : f.pay, date: f.date || todayStr(), payer: f.payer, split: sp, installment: f.kind === 'installment' && num(f.instTotal) ? { no: num(f.instNo) || 1, total: num(f.instTotal) } : null, note: (f.note || '').trim() }; };
+      return { amount: num(f.amount), merchant: (f.merchant || '').trim(), category: f.category || '其他', cardId: isCard ? f.pay.slice(5) : null, paymentMethod: isCard ? 'card' : f.pay, date: f.date || todayStr(), payer: f.payer, split: sp, companyPart: f.payer === 'company' ? 0 : Math.min(Math.abs(num(f.amount)), Math.max(0, num(f.companyPart))), installment: f.kind === 'installment' && num(f.instTotal) ? { no: num(f.instNo) || 1, total: num(f.instTotal) } : null, note: (f.note || '').trim() }; };
     /* an installment or subscription entered in the form keeps the recurring list up to date */
     async function linkRecurring(body, f){
       if (f.kind === 'none' || !body.merchant) return null;
-      const same = S.recurring.find(r => r.kind === f.kind && norm(r.name) === norm(body.merchant));
+      const same = S.recurring.find(r => recVisible(r) && r.kind === f.kind && norm(r.name) === norm(body.merchant));
+      /* an installment or subscription entered with 分帳 is shared from the start */
+      const who = { owner: body.payer === 'a' || body.payer === 'b' ? body.payer : meKey.value, createdBy: meKey.value, shared: isShared(body) };
       if (f.kind === 'installment') {
         const total = num(f.instTotal); if (!total) return null; const no = num(f.instNo) || 1;
         if (same) { await put('recurring', same.id, Object.assign({}, same, { amount: body.amount, total, paid: Math.max(same.paid || 0, no), cardId: body.cardId || same.cardId || null })); return same.id; }
-        const id = newId('p'); await put('recurring', id, { kind: 'installment', name: body.merchant, amount: body.amount, total, paid: no, cardId: body.cardId || null }); return id;
+        const id = newId('p'); await put('recurring', id, { ...who, kind: 'installment', name: body.merchant, amount: body.amount, total, paid: no, cardId: body.cardId || null }); return id;
       }
       if (same) { if (same.active === false || same.amount !== body.amount || same.cycle !== f.subCycle) await put('recurring', same.id, Object.assign({}, same, { active: true, amount: body.amount, cycle: f.subCycle })); return same.id; }
-      const id = newId('p'); await put('recurring', id, { kind: 'subscription', name: body.merchant, amount: body.amount, cycle: f.subCycle, active: true, cardId: body.cardId || null }); return id;
+      const id = newId('p'); await put('recurring', id, { ...who, kind: 'subscription', name: body.merchant, amount: body.amount, cycle: f.subCycle, active: true, cardId: body.cardId || null }); return id;
     }
     const addValid = computed(() => Number(String(addForm.amount).replace(/[,\s]/g, '')) !== 0 && !isNaN(Number(String(addForm.amount).replace(/[,\s]/g, ''))));
     const apBox = ref(''), apMsg = ref(null); let apWallet = '';
@@ -826,9 +914,19 @@ const App = {
       const body = Object.assign(toTx(addForm), { status: 'confirmed', source: 'manual', channel: 'physical', createdBy: meKey.value, createdAt: new Date().toISOString() });
       try { body.recurringId = await linkRecurring(body, addForm); } catch (e) { body.recurringId = null; }
       const ok = await safe(put('tx', newId('t'), body));
+      /* an installment also gets one entry per remaining period, a month apart on the same day */
+      let later = 0;
+      if (ok && body.installment && body.installment.total > body.installment.no) {
+        const [y, m, d] = body.date.split('-').map(Number);
+        for (let no = body.installment.no + 1; no <= body.installment.total; no++) {
+          const ymK = shiftYm(y + '-' + pad(m), no - body.installment.no); const [yy, mm] = ymK.split('-').map(Number);
+          const day = Math.min(d, new Date(yy, mm, 0).getDate());
+          try { await put('tx', newId('t'), Object.assign({}, body, { date: ymK + '-' + pad(day), installment: { no, total: body.installment.total }, source: 'auto-installment' })); later++; } catch (e) {}
+        }
+      }
       if (ok && apWallet && String(body.cardId || '')) { const c = S.cards.find(x => x.id === body.cardId); if (c) { try { await put('cards', c.id, Object.assign({}, c, { walletName: apWallet })); } catch (e) {} } }
       if (ok) { apWallet = ''; apMsg.value = null; }
-      if (ok) { const keepPay = addForm.pay, keepDate = addForm.date; Object.assign(addForm, blankForm(), { pay: keepPay, date: keepDate, payer: String(keepPay).startsWith('card:') ? cardOwner(keepPay.slice(5)) : meKey.value }); say('已記一筆 ' + money(body.amount) + (body.recurringId ? '，已更新分期與訂閱' : '')); }
+      if (ok) { const keepPay = addForm.pay, keepDate = addForm.date; Object.assign(addForm, blankForm(), { pay: keepPay, date: keepDate, payer: String(keepPay).startsWith('card:') ? cardOwner(keepPay.slice(5)) : meKey.value }); ym.value = ymOf(body.date); Object.assign(flt, { q: '', payer: 'all', cat: '', card: '' }); go('tx'); say(later ? '已新增，並自動建立後面 ' + later + ' 期' : '已新增 ' + money(body.amount) + (body.recurringId ? '，已更新分期與訂閱' : '')); }
     }
 
     const sheet = reactive({ kind: '', tx: null, f: null, arm: false, card: null, cf: null });
@@ -844,6 +942,8 @@ const App = {
       const catChanged = body.category !== t.category; const merchant = body.merchant;
       const ok = await safe(put('tx', t.id, body));
       if (!ok) return;
+      /* switching a linked installment/subscription entry to 分帳 shares the plan too */
+      if (body.recurringId && isShared(body) && !isShared(t)) { const r = S.recurring.find(x => x.id === body.recurringId); if (r && !r.shared) { try { await put('recurring', r.id, Object.assign({}, r, { owner: recOwner(r), shared: true })); } catch (e) {} } }
       closeSheet();
       if (catChanged && merchant) say('已更新。以後「' + merchant + '」都分到' + body.category + '？', '存成規則', () => learnRule(merchant, body.category));
       else say(wasPending ? '已入帳' : '已更新');
@@ -1203,6 +1303,7 @@ const App = {
       if (await safe(put('recurring', newId('p'), body), '已新增')) Object.assign(rcf, { name: '', amount: '', total: '', paid: '' });
     }
     async function bumpInst(r, k){ const paid = Math.max(0, Math.min(r.total, (r.paid || 0) + k)); await safe(put('recurring', r.id, Object.assign({}, r, { paid }))); }
+    async function toggleShared(r){ await safe(put('recurring', r.id, Object.assign({}, r, { owner: recOwner(r), shared: !r.shared })), r.shared ? '已改成只有自己看得到' : '已設為共用，' + nameOf(recOwner(r) === 'a' ? 'b' : 'a') + ' 也看得到'); }
     async function toggleSub(r){ await safe(put('recurring', r.id, Object.assign({}, r, { active: r.active === false }))); }
     const armRec = ref('');
     async function delRec(r){ if (armRec.value !== r.id) { armRec.value = r.id; return; } armRec.value = ''; await safe(del('recurring', r.id), '已刪除'); }
@@ -1217,7 +1318,8 @@ const App = {
       const months = []; for (let i = 2; i >= 0; i--) months.push(shiftYm(ym.value, -i));
       const rows = catsSorted.value.map(c => ({ name: c.name, vals: months.map(m => sum(inMonth(m).filter(t => t.category === c.name), t => shareIn(t, scope.value))) })).filter(r => r.vals.some(v => v));
       return { months, rows, totals: months.map(m => monthStats(m).net), company: months.map(m => monthStats(m).company),
-        a: months.map(m => monthStats(m, 'a').net), b: months.map(m => monthStats(m, 'b').net) };
+        /* in 共同開銷 each person's row is only their part of the split entries, not their whole month */
+        a: months.map(m => sum(inMonth(m).filter(t => shareIn(t, 'all')), t => sharesOf(t).a)), b: months.map(m => sum(inMonth(m).filter(t => shareIn(t, 'all')), t => sharesOf(t).b)) };
     });
 
     /* ---------- members ---------- */
@@ -1230,8 +1332,10 @@ const App = {
       return safe(put('meta', 'group', { members }), '已儲存');
     }
     async function saveNames(){ const a = mem.a.trim(), b = mem.b.trim(); if (!a || !b) return; await saveGroup({ a: { name: a }, b: { name: b } }); }
-    const login = reactive({ who: 'a', pw: '', busy: false, err: '' });
-    try { const w = localStorage.getItem('ledger-who'); if (w === 'a' || w === 'b') login.who = w; } catch (e) {}
+    const login = reactive({ who: 'a', pw: '', busy: false, err: '', names: { a: '我', b: '對方' } });
+    try { const w = localStorage.getItem('ledger-who'); if (w === 'a' || w === 'b') login.who = w; const n = JSON.parse(localStorage.getItem('ledger-names') || 'null'); if (n && n.a && n.b) login.names = n; } catch (e) {}
+    /* remember the member names so the sign-in screen can show them before any data loads */
+    watch(() => [S.meta.length, GROUP.value.a.name, GROUP.value.b.name], () => { if (!S.meta.length) return; login.names = { a: GROUP.value.a.name, b: GROUP.value.b.name }; try { localStorage.setItem('ledger-names', JSON.stringify(login.names)); } catch (e) {} });
     async function signIn(){
       login.busy = true; login.err = '';
       try { await AUTH.signInWithEmailAndPassword(EMAILS[login.who], login.pw); login.pw = ''; try { localStorage.setItem('ledger-who', login.who); } catch (e) {} }
@@ -1297,26 +1401,26 @@ const App = {
     }
     const COLORS = Array.from({ length: 14 }, (_, i) => i + 1);
 
-    const pageTitle = computed(() => ({ '': '總覽', add: '記一筆', cards: '卡片', setup: '設定', tx: '消費明細', inbox: '匯入', rules: '分類規則', recurring: '分期與訂閱', reports: '報表', cats: '分類管理', rewards: '回饋規則' }[route.value] || '總覽'));
+    const pageTitle = computed(() => ({ '': '總覽', add: '新增', cards: '卡片', setup: '設定', tx: '消費明細', inbox: '匯入', rules: '分類規則', recurring: '分期與訂閱', reports: '報表', cats: '分類管理', theme: '主題', members: '成員', more: '更多選項', rewards: '回饋規則' }[route.value] || '總覽'));
     const mainWide = computed(() => route.value === '' || route.value === 'reports');
-    const nav = computed(() => { const r = route.value; return r === '' || r === 'tx' || r === 'inbox' || r === 'reports' ? 'home' : r === 'add' ? 'add' : r === 'cards' || r === 'rewards' ? 'cards' : 'setup'; });
+    const nav = computed(() => { const r = route.value; return r === 'tx' ? 'tx' : r === '' || r === 'inbox' || r === 'reports' ? 'home' : r === 'add' ? 'add' : r === 'cards' || r === 'rewards' ? 'cards' : 'setup'; });
 
     return { S, I, route, go, back, ym, shiftYm, ymLabel, ymShort, money, dayLabel, toast, catsSorted, cardsSorted, cardById, dotOf, payLabel, pending,
       cur, prev, deltaPct, byCat, trend, recentTx, dueSoon, cardsWithoutDue, nextDue, periodOf, cardSpend, installments, subs, fixedMonthly,
       addForm, addValid, saveAdd, sheet, openTx, closeSheet, saveEdit, delTx, confirmOne,
       flt, txGroups, txList, sum, imp, onPick, onDrop, pendingGroups, setPendingCard, confirmGroup, dropPending, txt, importText,
       openCard, cardValid, saveCard, delCard, cardTx, cardRewards, expectedReward, rw, resetRw, toggleIn, addReward, CH, rec, recCat, recResult, recBest, recOthers, recAmt, recCh, recAi, recSuggest, askAi,
-      rwCard, rwCardId, openRewards, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, lastSettle, settleArm, settleUp, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
+      rwCard, rwCardId, openRewards, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, SKINS, skin, pickSkin, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, lastSettle, settleArm, settleUp, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
       rf, rulesSorted, addRule, armRule, delRule, rt, ruleTest, ruleDesc, reapply, reapplyCount, doReapply,
-      rcf, addRecurring, bumpInst, toggleSub, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav };
+      rcf, addRecurring, bumpInst, toggleSub, toggleShared, recOwner, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav, prevRoute };
   },
   template: `
 <div class="login" v-if="S.mode==='signin'">
   <form class="card" @submit.prevent="signIn">
     <h1>卡片記帳本</h1>
     <div class="seg" role="tablist" aria-label="誰要登入">
-      <button type="button" :class="{on: login.who==='a'}" @click="login.who='a'">{{ GROUP.a.name }}</button>
-      <button type="button" :class="{on: login.who==='b'}" @click="login.who='b'">{{ GROUP.b.name }}</button>
+      <button type="button" :class="{on: login.who==='a'}" @click="login.who='a'">{{ login.names.a }}</button>
+      <button type="button" :class="{on: login.who==='b'}" @click="login.who='b'">{{ login.names.b }}</button>
     </div>
     <label class="fld"><span>密碼</span><input id="login-pw" type="password" v-model="login.pw" autocomplete="current-password" required></label>
     <button class="btn" type="submit" :disabled="login.busy || !login.pw">{{ login.busy ? '登入中…' : '登入' }}</button>
@@ -1330,14 +1434,14 @@ const App = {
     <button :class="{on:route==='tx'}" @click="go('tx')"><span v-html="I.list"></span>消費明細</button>
     <button :class="{on:route==='inbox'}" @click="go('inbox')"><span v-html="I.inbox"></span>匯入<b v-if="pending.length">（{{pending.length}}）</b></button>
     <button :class="{on:route==='reports'}" @click="go('reports')"><span v-html="I.chart"></span>報表</button>
-    <button :class="{on:nav==='add'}" @click="go('add')"><span v-html="I.plus"></span>記一筆</button>
+    <button :class="{on:nav==='add'}" @click="go('add')"><span v-html="I.plus"></span>新增</button>
     <button :class="{on:nav==='cards'}" @click="go('cards')"><span v-html="I.card"></span>卡片</button>
     <button :class="{on:nav==='setup'}" @click="go('setup')"><span v-html="I.gear"></span>設定</button>
   </nav>
 
   <main class="main" :class="{wide: mainWide}">
     <div class="topbar">
-      <button v-if="['tx','inbox','reports','rules','recurring','cats','rewards'].includes(route)" class="back" @click="back">‹ 返回</button>
+      <button v-if="['inbox','reports','rules','recurring','cats','rewards','theme','members','more'].includes(route) || (route==='cards' && prevRoute==='setup')" class="back" @click="back">‹ 返回</button>
       <h1>{{ pageTitle }}</h1>
       <div class="month" v-if="['','tx','reports'].includes(route)">
         <button @click="ym=shiftYm(ym,-1)" aria-label="上個月" v-html="I.left"></button>
@@ -1368,7 +1472,6 @@ const App = {
             <div class="stats">
               <div class="stat co"><span class="small muted">公司代墊</span><b class="num">{{ money(cur.company) }}</b></div>
               <div class="stat"><span class="small muted">本月筆數</span><b class="num">{{ cur.count }}</b></div>
-              <div class="stat"><span class="small muted">分帳</span><b class="num small" style="font-size:13px">{{ balance ? nameOf(balance.from)+' 欠 '+money(balance.amount) : '已結清' }}</b></div>
             </div>
           </section>
 
@@ -1382,65 +1485,9 @@ const App = {
 
           <div class="quick">
             <button class="qbtn" @click="go('inbox')"><span v-html="I.inbox"></span>匯入<span class="badge" v-if="pending.length">{{ pending.length }} 待確認</span></button>
-            <button class="qbtn" @click="go('tx')"><span v-html="I.list"></span>消費明細</button>
             <button class="qbtn" @click="go('reports')"><span v-html="I.chart"></span>報表</button>
             <button class="qbtn" @click="go('recurring')"><span v-html="I.repeat"></span>分期與訂閱</button>
           </div>
-
-          <section class="card">
-            <h2>分類</h2>
-            <div class="cats" v-if="byCat.length">
-              <button class="catrow" v-for="r in byCat" :key="r.name" :style="dotOf(r.name)" @click="flt.cat=r.name; go('tx')">
-                <span class="nm"><i class="dot"></i>{{ r.name }}</span>
-                <span class="num">{{ money(r.v) }}</span>
-                <span class="bar" :class="{over: r.budget && r.v>r.budget}"><i :style="{width: r.w+'%'}"></i></span>
-                <span v-if="r.budget" class="budget" :class="{over: r.v>r.budget}">預算 {{ money(r.budget) }}・{{ r.v>r.budget ? '超支 '+money(r.v-r.budget) : '剩 '+money(r.budget-r.v) }}</span>
-              </button>
-            </div>
-            <div v-else class="empty">這個月還沒有消費紀錄。按下方「＋」記一筆，或到「匯入」貼上刷卡通知。</div>
-          </section>
-        </div>
-
-        <div class="col">
-          <section class="card trend" aria-label="近三個月">
-            <h2>近三個月</h2>
-            <svg :viewBox="'0 0 320 150'" role="img" aria-label="近三個月個人開銷與公司代墊">
-              <line x1="0" x2="320" y1="120" y2="120" stroke="var(--line)"/>
-              <g v-for="(x,i) in trend.vals" :key="x.m">
-                <rect :x="i*106+28" :width="50" :y="120 - (x.v/trend.max)*100" :height="Math.max(0,(x.v/trend.max)*100)" rx="4" :fill="x.m===ym ? 'var(--accent)' : 'var(--line)'"/>
-                <rect v-if="x.c" :x="i*106+28" :width="50" :y="120 - ((x.v+x.c)/trend.max)*100" :height="(x.c/trend.max)*100" rx="2" fill="var(--company)" opacity=".55"/>
-                <text :x="i*106+53" y="138" text-anchor="middle" font-size="11" :fill="x.m===ym ? 'var(--fg)' : 'var(--muted)'" :font-weight="x.m===ym?700:400">{{ ymShort(x.m) }}</text>
-                <text v-if="x.v" :x="i*106+53" :y="114 - (x.v+x.c)/trend.max*100" text-anchor="middle" font-size="9.5" fill="var(--muted)" font-family="IBM Plex Mono, monospace">{{ (x.v/1000).toFixed(1) }}k</text>
-              </g>
-            </svg>
-            <div class="small muted" style="display:flex;gap:12px;margin-top:6px"><span><i class="dot" style="display:inline-block;--dot:var(--accent)"></i> {{ scopeLabel }}</span><span><i class="dot" style="display:inline-block;--dot:var(--company);opacity:.55"></i> 公司代墊</span></div>
-          </section>
-
-          <section class="card">
-            <h2>即將繳款</h2>
-            <div class="list" v-if="dueSoon.length">
-              <div class="li" v-for="x in dueSoon" :key="x.c.id"><span class="t">{{ x.c.name }} <span class="muted num">••{{ x.c.last4 }}</span></span><span class="pill" :class="x.due.days<=3?'warn':''">{{ x.due.days===0?'今天':x.due.days+' 天後' }}（{{ x.due.date }}）</span></div>
-            </div>
-            <div v-else class="small muted">10 天內沒有要繳的卡。<template v-if="cardsWithoutDue">有 {{ cardsWithoutDue }} 張卡沒填繳款日，<button class="linkbtn" @click="go('cards')">去補上</button>就會提醒。</template></div>
-          </section>
-
-          <section class="card">
-            <h2>最近消費<button class="more" @click="go('tx')">全部 ›</button></h2>
-            <div class="ledger" v-if="recentTx.length">
-              <button class="tx" v-for="t in recentTx" :key="t.id" :style="dotOf(t.category)" @click="openTx(t)">
-                <span class="ic">{{ (t.category||'其')[0] }}</span>
-                <span class="m">{{ t.merchant || t.category }}</span>
-                <span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
-                <span class="sub"><span>{{ dayLabel(t.date) }}</span><span>{{ payLabel(t) }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.split && t.split.mode && t.split.mode!=='none'" class="pill acc">{{ SPLIT[t.split.mode] }}</span><span v-if="t.createdBy && t.createdBy!==meKey" class="pill">由{{ nameOf(t.createdBy) }}記</span></span>
-              </button>
-            </div>
-            <div v-else class="empty">沒有紀錄</div>
-          </section>
-
-          <section class="card" v-if="installments.length || subs.length">
-            <h2>每月固定支出<button class="more" @click="go('recurring')">管理 ›</button></h2>
-            <div class="num" style="font-size:22px;font-weight:600">{{ money(fixedMonthly) }}<span class="small muted" style="font-family:var(--font)"> ／月（分期＋訂閱，年費已攤提）</span></div>
-          </section>
         </div>
       </div>
     </template>
@@ -1520,19 +1567,39 @@ const App = {
 
     <!-- ================= SETTINGS ================= -->
     <template v-if="route==='setup'">
+      <div class="tiles">
+        <button class="tile" @click="go('members')"><span class="tt">成員<i v-html="I.users"></i></span><span class="avs"><i>{{ (GROUP.a.name||'我')[0] }}</i><i>{{ (GROUP.b.name||'對')[0] }}</i></span></button>
+        <button class="tile" @click="go('theme')"><span class="tt">主題<i v-html="I.palette"></i></span><b>{{ (SKINS.find(k=>k.id===skin)||SKINS[0]).name }}</b></button>
+        <button class="tile" @click="go('cards')"><span class="tt">卡片<i v-html="I.card"></i></span><b class="num">{{ cardsSorted.length }}</b></button>
+        <button class="tile" @click="go('cats')"><span class="tt">類別<i v-html="I.grid"></i></span><b class="num">{{ S.cats.length }}</b></button>
+        <button class="tile" @click="go('rules')"><span class="tt">分類規則<i v-html="I.wand"></i></span><b class="num">{{ S.rules.length }}</b></button>
+        <button class="tile" @click="go('recurring')"><span class="tt">分期與訂閱<i v-html="I.repeat"></i></span><b class="num">{{ installments.length + subs.length }}</b></button>
+        <button class="tile wide" @click="go('more')"><b>更多選項</b><span class="tt"><i v-html="I.sliders"></i></span></button>
+      </div>
+    </template>
+
+    <template v-if="route==='theme'">
+      <div class="swatches" role="radiogroup" aria-label="主題顏色">
+        <button v-for="k in SKINS" :key="k.id" class="swatch" :class="{on: skin===k.id}" role="radio" :aria-checked="skin===k.id" @click="pickSkin(k.id)">
+          <span class="sw" :style="{background: 'linear-gradient(135deg,' + k.c[0] + ' 50%,' + k.c[1] + ' 50%)'}"><i v-if="skin===k.id" v-html="I.check"></i></span>{{ k.name }}
+        </button>
+      </div>
+      <p class="small muted">主題只換顏色，淺色或深色跟著手機的設定。每台裝置各自記住，不會影響對方。</p>
+    </template>
+
+    <template v-if="route==='members'">
       <section class="card">
-        <h2>成員</h2>
         <div class="row2">
           <label class="fld"><span>成員 1（帳本擁有者）</span><input id="mem-a" type="text" v-model="mem.a" @change="saveNames"></label>
           <label class="fld"><span>成員 2</span><input id="mem-b" type="text" v-model="mem.b" @change="saveNames"></label>
         </div>
         <p class="small muted" style="margin:8px 0 0">目前登入：<b>{{ GROUP[meKey].name }}</b>　<button class="linkbtn small" @click="signOut">登出</button></p>
       </section>
+    </template>
+
+    <template v-if="route==='more'">
       <section class="card" style="padding-block:4px">
-        <button class="navli" @click="go('cats')"><span>分類管理</span><span class="small muted">{{ S.cats.length }} 個分類</span><i v-html="I.chev"></i></button>
-        <button class="navli" @click="go('recurring')"><span>分期與訂閱</span><span class="small muted">{{ installments.length + subs.length }} 項</span><i v-html="I.chev"></i></button>
-        <button class="navli" @click="go('cards')"><span>卡片與回饋規則</span><span class="small muted">{{ S.cards.length }} 張</span><i v-html="I.chev"></i></button>
-        <button class="navli" @click="go('inbox')"><span>匯入（貼上文字）</span><i v-html="I.chev"></i></button>
+        <button class="navli" @click="go('inbox')"><span>匯入（貼上刷卡通知）</span><i v-html="I.chev"></i></button>
       </section>
       <section class="card">
         <h2>兩人共用</h2>
@@ -1605,7 +1672,7 @@ const App = {
             <span class="ic">{{ (t.category||'其')[0] }}</span>
             <span class="m">{{ t.merchant || t.category }}</span>
             <span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
-            <span class="sub"><span>{{ t.category }}</span><span>・{{ payLabel(t) }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.split && t.split.mode && t.split.mode!=='none'" class="pill acc">{{ SPLIT[t.split.mode] }}</span><span v-if="t.createdBy && t.createdBy!==meKey" class="pill">由{{ nameOf(t.createdBy) }}記</span><span v-if="t.installment && t.installment.total" class="pill">分期 {{ t.installment.no }}/{{ t.installment.total }}</span><span v-if="t.source==='manual'" class="pill">手動</span><span v-if="t.note">{{ t.note }}</span></span>
+            <span class="sub"><span>{{ t.category }}</span><span>・{{ payLabel(t) }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else-if="t.companyPart>0" class="pill co">公司補 {{ money(t.companyPart) }}</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.split && t.split.mode && t.split.mode!=='none'" class="pill acc">{{ SPLIT[t.split.mode] }}</span><span v-if="t.createdBy && t.createdBy!==meKey" class="pill">由{{ nameOf(t.createdBy) }}記</span><span v-if="t.installment && t.installment.total" class="pill">分期 {{ t.installment.no }}/{{ t.installment.total }}</span><span v-if="t.source==='manual'" class="pill">手動</span><span v-if="t.note">{{ t.note }}</span></span>
           </button>
         </template>
       </section>
@@ -1639,7 +1706,7 @@ const App = {
             <span class="ic">{{ (t.category||'其')[0] }}</span>
             <span class="m">{{ t.merchant }}</span>
             <span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
-            <span class="sub"><span>{{ dayLabel(t.date) }}・{{ t.category }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.dupOf" class="pill warn">可能重複</span>
+            <span class="sub"><span>{{ dayLabel(t.date) }}・{{ t.category }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else-if="t.companyPart>0" class="pill co">公司補 {{ money(t.companyPart) }}</span><span v-else class="pill">{{ nameOf(payerOf(t)) }}付</span><span v-if="t.settledBy" class="pill">已結清</span><span v-if="t.dupOf" class="pill warn">可能重複</span>
               <button class="linkbtn small" @click="openTx(t)">修改</button><button class="linkbtn small" style="color:var(--bad)" @click="dropPending(t)">刪除</button></span>
           </div>
         </div>
@@ -1752,11 +1819,12 @@ const App = {
         <h2>分期</h2>
         <div class="list" v-if="installments.length">
           <div class="li" v-for="r in installments" :key="r.id">
-            <span class="t">{{ r.name }} <span class="muted small">{{ (cardById[r.cardId]||{}).name || '' }}</span></span>
+            <span class="t">{{ r.name }} <span class="muted small">{{ recOwner(r)===meKey ? ((cardById[r.cardId]||{}).name || '') : nameOf(recOwner(r)) + '的' }}</span><span v-if="r.shared" class="pill acc" style="margin-left:6px">共用</span></span>
             <span class="num">{{ money(r.amount) }}／期</span>
             <span class="d">已付 {{ r.paid||0 }}/{{ r.total }} 期・剩 {{ money(r.amount*(r.total-(r.paid||0))) }}<template v-if="(r.paid||0)>=r.total">・已結束</template>
-              <button class="linkbtn small" style="margin-left:8px" @click="bumpInst(r,1)">＋1 期</button><button class="linkbtn small" style="margin-left:8px;color:var(--muted)" @click="bumpInst(r,-1)">−1</button>
-              <button class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleShared(r)">{{ r.shared ? '改成自己看' : '設為共用' }}</button>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="bumpInst(r,1)">＋1 期</button><button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px;color:var(--muted)" @click="bumpInst(r,-1)">−1</button>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
             <span class="progress"><i :style="{width: Math.min(100,(r.paid||0)/r.total*100)+'%'}"></i></span>
           </div>
         </div>
@@ -1766,16 +1834,17 @@ const App = {
         <h2>訂閱與年費</h2>
         <div class="list" v-if="subs.length">
           <div class="li" v-for="r in subs" :key="r.id" :style="r.active===false?'opacity:.55':''">
-            <span class="t">{{ r.name }} <span class="muted small">{{ (cardById[r.cardId]||{}).name || '' }}</span></span>
+            <span class="t">{{ r.name }} <span class="muted small">{{ recOwner(r)===meKey ? ((cardById[r.cardId]||{}).name || '') : nameOf(recOwner(r)) + '的' }}</span><span v-if="r.shared" class="pill acc" style="margin-left:6px">共用</span></span>
             <span class="num">{{ money(r.amount) }}{{ r.cycle==='yearly'?'／年':'／月' }}</span>
             <span class="d">{{ r.active===false?'已停用':'使用中' }}<template v-if="r.cycle==='yearly'">・每月攤提 {{ money(r.amount/12) }}</template>
-              <button class="linkbtn small" style="margin-left:8px" @click="toggleSub(r)">{{ r.active===false?'恢復':'標為已取消' }}</button>
-              <button class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleShared(r)">{{ r.shared ? '改成自己看' : '設為共用' }}</button>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleSub(r)">{{ r.active===false?'恢復':'標為已取消' }}</button>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
           </div>
         </div>
         <div class="small" style="margin-top:8px">每月固定支出合計 <b class="num">{{ money(fixedMonthly) }}</b></div>
       </section>
-      <p class="small muted">要新增分期或訂閱，在「記一筆」選「分期」或「訂閱／年費」就會自動加到這裡。</p>
+      <p class="small muted">在「新增」選「分期」或「訂閱／年費」會自動加到這裡。有分帳的會直接設為共用，其他的只有自己看得到。</p>
     </template>
 
     <!-- ================= REPORTS ================= -->
@@ -1789,22 +1858,23 @@ const App = {
               <tr v-for="r in report.rows" :key="r.name"><td :style="dotOf(r.name)" style="font-family:var(--font)"><i class="dot" style="display:inline-block;margin-right:6px"></i>{{ r.name }}</td><td v-for="(v,i) in r.vals" :key="i">{{ v ? money(v) : '—' }}</td></tr>
               <tr class="tot"><td style="font-family:var(--font)">合計</td><td v-for="(v,i) in report.totals" :key="i">{{ v ? money(v) : '—' }}</td></tr>
               <template v-if="scope==='all'">
-                <tr><td style="font-family:var(--font)">{{ GROUP.a.name }} 負擔</td><td v-for="(v,i) in report.a" :key="i">{{ v ? money(v) : '—' }}</td></tr>
-                <tr><td style="font-family:var(--font)">{{ GROUP.b.name }} 負擔</td><td v-for="(v,i) in report.b" :key="i">{{ v ? money(v) : '—' }}</td></tr>
+                <tr class="whohead"><td :colspan="report.months.length+1">各自負擔</td></tr>
+                <tr class="who"><td>{{ GROUP.a.name }}</td><td v-for="(v,i) in report.a" :key="i">{{ v ? money(v) : '—' }}</td></tr>
+                <tr class="who"><td>{{ GROUP.b.name }}</td><td v-for="(v,i) in report.b" :key="i">{{ v ? money(v) : '—' }}</td></tr>
               </template>
-              <tr><td style="font-family:var(--font);color:var(--company)">公司代墊</td><td v-for="(v,i) in report.company" :key="i" style="color:var(--company)">{{ v ? money(v) : '—' }}</td></tr>
+              <tr v-if="scope!=='all'"><td style="font-family:var(--font);color:var(--company)">公司代墊</td><td v-for="(v,i) in report.company" :key="i" style="color:var(--company)">{{ v ? money(v) : '—' }}</td></tr>
             </tbody>
           </table>
         </div>
       </section>
-      <p class="small muted">依消費日歸到月份。個人的數字是分帳後各自負擔的金額；公司代墊可到「消費明細」篩選「公司」後對照報帳。</p>
     </template>
   </main>
 
   <nav class="tabs" aria-label="主選單">
     <button class="tab" :class="{on:nav==='home'}" @click="go('')"><span v-html="I.home"></span>總覽</button>
+    <button class="tab" :class="{on:nav==='tx'}" @click="go('tx')"><span v-html="I.list"></span>明細</button>
+    <button class="tab add" :class="{on:nav==='add'}" @click="go('add')"><span class="plus" v-html="I.plus"></span>新增</button>
     <button class="tab" :class="{on:nav==='cards'}" @click="go('cards')"><span v-html="I.card"></span>卡片</button>
-    <button class="tab add" :class="{on:nav==='add'}" @click="go('add')"><span class="plus" v-html="I.plus"></span>記一筆</button>
     <button class="tab" :class="{on:nav==='setup'}" @click="go('setup')"><span v-html="I.gear"></span>設定</button>
   </nav>
 
@@ -1861,7 +1931,7 @@ const App = {
           <div class="ledger" v-if="cardTx.length">
             <button class="tx" v-for="t in cardTx" :key="t.id" :style="dotOf(t.category)" @click="openTx(t)">
               <span class="ic">{{ (t.category||'其')[0] }}</span><span class="m">{{ t.merchant }}</span><span class="a num" :class="{neg:t.amount<0}">{{ money(t.amount) }}</span>
-              <span class="sub"><span>{{ dayLabel(t.date) }}・{{ t.category }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span></span>
+              <span class="sub"><span>{{ dayLabel(t.date) }}・{{ t.category }}</span><span v-if="payerOf(t)==='company'" class="pill co">公司</span><span v-else-if="t.companyPart>0" class="pill co">公司補 {{ money(t.companyPart) }}</span></span>
             </button>
           </div>
           <div v-else class="small muted">這期沒有消費。</div>
