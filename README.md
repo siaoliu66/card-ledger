@@ -1,4 +1,4 @@
-# 卡片記帳本
+# 錢跡 TRACE
 
 個人與兩人共用的信用卡記帳網頁（Vue 3 + Firebase Auth + Firestore），部署在 GitHub Pages。
 

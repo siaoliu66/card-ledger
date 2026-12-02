@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>卡片記帳本</title>
-<meta name="theme-color" content="#0B7A70">
+<title>錢跡 TRACE</title>
+<meta name="theme-color" content="#F5B83D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="記帳本">
+<meta name="apple-mobile-web-app-title" content="錢跡">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -296,7 +296,6 @@ table.rep tr.who td:first-child { background: var(--accent-soft); padding-left: 
   /* both columns end at the same line: the last card in each stretches to fill */
   .ovgrid { display: grid; grid-template-columns: 1.15fr 1fr; align-items: stretch }
   .ovgrid > .col > .card:last-child { flex: 1 }
-  .stats { grid-template-columns: repeat(3, 1fr) }
   .quick { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .toast { bottom: 24px }
   .scrim { align-items: center }
@@ -402,7 +401,7 @@ const SKINS = [
   { id: 'sakura', name: '櫻花', c: ['#C2367A', '#FF7EB6'] },
   { id: 'sunset', name: '晚霞', c: ['#C2560F', '#FF9A4D'] },
 ];
-const skin = ref('mint');
+const skin = ref('honey');
 function applySkin(id){
   const sk = SKINS.find(x => x.id === id) || SKINS[0]; skin.value = sk.id;
   const r = document.documentElement;
@@ -411,7 +410,7 @@ function applySkin(id){
   if (m) requestAnimationFrame(() => { m.setAttribute('content', getComputedStyle(r).getPropertyValue('--surface').trim() || '#FFFFFF'); });
 }
 function pickSkin(id){ applySkin(id); try { localStorage.setItem('ledger-skin', id); } catch (e) {} }
-try { applySkin(localStorage.getItem('ledger-skin') || 'mint'); } catch (e) { applySkin('mint'); }
+try { applySkin(localStorage.getItem('ledger-skin') || 'honey'); } catch (e) { applySkin('honey'); }
 
 /* part of an expense the company pays back (e.g. fuel allowance); the people only carry the rest */
 const effAmt = t => (Number(t.amount) || 0) - (payerOf(t) === 'company' ? 0 : Math.max(0, Number(t.companyPart) || 0));
@@ -1355,7 +1354,7 @@ const App = {
       return safe(put('meta', 'group', { members }), '已儲存');
     }
     async function saveNames(){ const a = mem.a.trim(), b = mem.b.trim(); if (!a || !b) return; await saveGroup({ a: { name: a }, b: { name: b } }); }
-    const login = reactive({ who: 'a', pw: '', busy: false, err: '', names: { a: '我', b: '對方' } });
+    const login = reactive({ who: 'a', pw: '', busy: false, err: '', names: { a: 'Liu', b: 'Hsuan' } });
     try { const w = localStorage.getItem('ledger-who'); if (w === 'a' || w === 'b') login.who = w; const n = JSON.parse(localStorage.getItem('ledger-names') || 'null'); if (n && n.a && n.b) login.names = n; } catch (e) {}
     /* remember the member names so the sign-in screen can show them before any data loads */
     watch(() => [S.meta.length, GROUP.value.a.name, GROUP.value.b.name], () => { if (!S.meta.length) return; login.names = { a: GROUP.value.a.name, b: GROUP.value.b.name }; try { localStorage.setItem('ledger-names', JSON.stringify(login.names)); } catch (e) {} });
@@ -1440,7 +1439,7 @@ const App = {
   template: `
 <div class="login" v-if="S.mode==='signin'">
   <form class="card" @submit.prevent="signIn">
-    <h1>卡片記帳本</h1>
+    <h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px">錢跡 <span style="font-size:13px;letter-spacing:.14em;color:var(--muted)">TRACE</span></h1>
     <div class="seg" role="tablist" aria-label="誰要登入">
       <button type="button" :class="{on: login.who==='a'}" @click="login.who='a'">{{ login.names.a }}</button>
       <button type="button" :class="{on: login.who==='b'}" @click="login.who='b'">{{ login.names.b }}</button>
@@ -1452,7 +1451,7 @@ const App = {
 </div>
 <div class="shell" v-else>
   <nav class="rail" aria-label="主選單">
-    <div class="brand">卡片記帳本</div>
+    <div class="brand">錢跡 <span style="font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:600">TRACE</span></div>
     <button :class="{on:nav==='home'}" @click="go('')"><span v-html="I.home"></span>總覽</button>
     <button :class="{on:route==='tx'}" @click="go('tx')"><span v-html="I.list"></span>消費明細</button>
     <button :class="{on:route==='inbox'}" @click="go('inbox')"><span v-html="I.inbox"></span>匯入<b v-if="pending.length">（{{pending.length}}）</b></button>
@@ -1495,7 +1494,6 @@ const App = {
             <div class="stats">
               <div class="stat co"><span class="small muted">公司代墊</span><b class="num">{{ money(cur.company) }}</b></div>
               <div class="stat"><span class="small muted">本月筆數</span><b class="num">{{ cur.count }}</b></div>
-              <div class="stat desk"><span class="small muted">分帳</span><b class="num small" style="font-size:13px">{{ balance ? nameOf(balance.from)+' 欠 '+money(balance.amount) : '已結清' }}</b></div>
             </div>
           </section>
 
@@ -1770,7 +1768,7 @@ const App = {
         </div>
       </section>
       <div class="list card" v-if="imp.msgs.length" style="padding-block:4px">
-        <div class="li" v-for="(m,i) in imp.msgs" :key="i"><span class="t small">{{ m.name }}</span><span class="small muted" style="flex:1;min-width:0">{{ m.state }}</span><button class="linkbtn small" style="color:var(--muted)" aria-label="移除這則訊息" @click="imp.msgs.splice(i,1)">✕</button></div>
+        <div class="li" v-for="(m,i) in imp.msgs" :key="i" style="align-items:flex-start;gap:8px"><div style="flex:1;min-width:0"><div class="small" style="font-weight:600;overflow-wrap:anywhere">{{ m.name }}</div><div class="small muted" style="overflow-wrap:anywhere">{{ m.state }}</div></div><button class="linkbtn small" style="color:var(--muted);flex:none" aria-label="移除這則訊息" @click="imp.msgs.splice(i,1)">✕</button></div>
         <div class="li" v-if="imp.msgs.length>1"><span></span><button class="linkbtn small" style="color:var(--muted)" @click="imp.msgs.splice(0)">全部清除</button></div>
       </div>
 
@@ -1809,7 +1807,7 @@ const App = {
 
         <section class="card">
           <h2>貼上整理好的規則</h2>
-          <p class="small muted" style="margin:0 0 8px">把卡片名稱或官網網址傳給 Claude，請它「整理成記帳本的回饋規則」，再把它給你的整段內容貼在這裡。</p>
+          <p class="small muted" style="margin:0 0 8px">把卡片名稱或官網網址傳給 Claude，請它「整理成錢跡的回饋規則」，再把它給你的整段內容貼在這裡。</p>
           <textarea id="rw-json" v-model="upd.json" rows="4" placeholder='{ "rules": [ … ] }' style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);font:13px/1.5 var(--mono);resize:vertical"></textarea>
           <button class="btn" style="width:100%;margin-top:8px" :disabled="upd.busy || !upd.json.trim()" @click="pasteRules">預覽</button>
         </section>
