@@ -639,6 +639,8 @@ function parseBankText(raw, now){
 }
 
 /* ---------- shared form component ---------- */
+/* an installment price entered as a total: equal periods, the remainder goes on period 1 */
+const instSplit = f => { const T = Math.abs(Number(String(f.amount).replace(/[,\s]/g, '')) || 0), n = Number(f.instTotal) || 0; if (!T || n < 2) return null; const per = Math.floor(T / n); return { per, first: T - per * (n - 1) }; };
 const TxFields = {
   props: ['f', 'pfx'],
   setup(props){
@@ -672,11 +674,11 @@ const TxFields = {
     const amt = computed(() => Number(String(props.f.amount).replace(/[,\s]/g, '')) || 0);
     const preview = computed(() => { const t = { amount: amt.value, payer: props.f.payer, split: props.f.split }; const s = sharesOf(t); return s; });
     const money2 = n => '$' + (Math.round(n * 10) / 10).toLocaleString('en-US');
-    return { cats, cards, merchants, recent, auto, pickCat, pickPayer, useMerchant, dot, G, SPLIT, preview, money2, amt };
+    return { cats, cards, merchants, recent, auto, pickCat, pickPayer, useMerchant, dot, G, SPLIT, preview, money2, amt, instSplit, money };
   },
   template: `
   <div class="fields">
-    <label class="fld amt"><span>金額（NT$）{{ f.kind==='installment' ? '・每期金額' : '' }}</span>
+    <label class="fld amt"><span>金額（NT$）{{ f.kind==='installment' ? (pfx==='add' && f.instBasis!=='per' ? '・分期總價' : '・每期金額') : '' }}</span>
       <input :id="pfx+'-amount'" inputmode="decimal" v-model="f.amount" placeholder="0" @input="auto" autocomplete="off"></label>
     <div class="fld">
       <label class="fld"><span>商家／說明</span>
@@ -726,6 +728,11 @@ const TxFields = {
     </div>
     <div class="fld"><span class="lbl">這筆是</span>
       <div class="seg"><button type="button" :class="{on:f.kind==='none'}" @click="f.kind='none'">一般消費</button><button type="button" :class="{on:f.kind==='installment'}" @click="f.kind='installment'">分期</button><button type="button" :class="{on:f.kind==='subscription'}" @click="f.kind='subscription'">訂閱／年費</button></div>
+      <div class="seg" v-if="f.kind==='installment' && pfx==='add'" style="margin-top:8px" role="group" aria-label="金額是總價還是每期">
+        <button type="button" :class="{on: f.instBasis!=='per'}" @click="f.instBasis='total'">上面填的是總價</button>
+        <button type="button" :class="{on: f.instBasis==='per'}" @click="f.instBasis='per'">上面填的是每期</button>
+      </div>
+      <p class="small muted" style="margin:6px 0 0" v-if="f.kind==='installment' && pfx==='add' && f.instBasis!=='per' && instSplit(f)">每期 {{ money(instSplit(f).per) }}<template v-if="instSplit(f).first !== instSplit(f).per">（第 1 期 {{ money(instSplit(f).first) }}，含尾數）</template></p>
       <div class="row2" v-if="f.kind==='installment'">
         <label class="fld"><span>總期數</span><input :id="pfx+'-it'" inputmode="numeric" v-model="f.instTotal" class="num" placeholder="例如 3"></label>
         <label class="fld"><span>這是第幾期</span><input :id="pfx+'-in'" inputmode="numeric" v-model="f.instNo" class="num" placeholder="1"></label>
@@ -873,7 +880,7 @@ const App = {
 
     /* ---------- add / edit form ---------- */
     const myCards = ownCards;
-    const blankForm = () => { const c = myCards.value[0] || cardsSorted.value[0]; return { amount: '', merchant: '', category: '', pay: c ? 'card:' + c.id : 'cash', date: todayStr(), payer: c ? cardOwner(c.id) : meKey.value, split: { mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, companyPart: '', kind: 'none', instTotal: '', instNo: '1', subCycle: 'monthly', note: '', catTouched: false, payerTouched: false }; };
+    const blankForm = () => { const c = myCards.value[0] || cardsSorted.value[0]; return { amount: '', merchant: '', category: '', pay: c ? 'card:' + c.id : 'cash', date: todayStr(), payer: c ? cardOwner(c.id) : meKey.value, split: { mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, companyPart: '', kind: 'none', instBasis: 'total', instTotal: '', instNo: '1', subCycle: 'monthly', note: '', catTouched: false, payerTouched: false }; };
     const addForm = reactive(blankForm());
     watch(() => S.cards.length, (n, o) => { if (n && !o && addForm.pay === 'cash' && !addForm.amount) Object.assign(addForm, blankForm()); });
     const fromTx = t => { const r = t.recurringId ? S.recurring.find(x => x.id === t.recurringId) : null; return { amount: String(t.amount), merchant: t.merchant || '', category: t.category || '', pay: t.cardId ? 'card:' + t.cardId : (t.paymentMethod || 'cash'), date: t.date || todayStr(), payer: payerOf(t), split: Object.assign({ mode: 'none', ratioA: 50, deductA: '', deductB: '', exactA: '' }, t.split || {}), companyPart: t.companyPart ? String(t.companyPart) : '', kind: t.installment && t.installment.total ? 'installment' : (r && r.kind === 'subscription' ? 'subscription' : 'none'), instTotal: t.installment && t.installment.total ? String(t.installment.total) : '', instNo: t.installment && t.installment.no ? String(t.installment.no) : '1', subCycle: r && r.cycle || 'monthly', note: t.note || '', catTouched: true, payerTouched: true }; };
@@ -905,7 +912,7 @@ const App = {
       if (c && c.category) addForm.category = c.category;
       if (c && c.payer === 'company') addForm.payer = 'company';
       if (addForm.payer === 'company' && S.cats.some(x => x.name === COMPANY_CAT)) addForm.category = COMPANY_CAT;
-      apWallet = card ? '' : r.wallet;
+      apWallet = r.wallet;  /* remembered on save for whichever card ends up chosen */
       apMsg.value = { ok: true, text: '已填好：' + r.merchant + ' ' + money(r.amount) + (card ? '，' + card.name : r.wallet ? '，找不到「' + r.wallet + '」是哪張卡，請在下面選一次，之後會記住' : '') + '。確認分類後按「儲存這筆」。' };
       return true;
     }
@@ -918,7 +925,12 @@ const App = {
     async function saveAdd(){
       if (!addValid.value) return;
       const body = Object.assign(toTx(addForm), { status: 'confirmed', source: 'manual', channel: 'physical', createdBy: meKey.value, createdAt: new Date().toISOString() });
+      /* the price was entered as a total: each period carries its share (period 1 also takes the remainder) */
+      const sp = body.installment && addForm.instBasis !== 'per' ? instSplit(addForm) : null;
+      if (sp) body.amount = sp.per * Math.sign(body.amount || 1);
       try { body.recurringId = await linkRecurring(body, addForm); } catch (e) { body.recurringId = null; }
+      const perAmt = body.amount;
+      if (sp && body.installment.no === 1) body.amount = sp.first * Math.sign(perAmt || 1);
       const ok = await safe(put('tx', newId('t'), body));
       /* an installment also gets one entry per remaining period, a month apart on the same day */
       let later = 0;
@@ -927,10 +939,16 @@ const App = {
         for (let no = body.installment.no + 1; no <= body.installment.total; no++) {
           const ymK = shiftYm(y + '-' + pad(m), no - body.installment.no); const [yy, mm] = ymK.split('-').map(Number);
           const day = Math.min(d, new Date(yy, mm, 0).getDate());
-          try { await put('tx', newId('t'), Object.assign({}, body, { date: ymK + '-' + pad(day), installment: { no, total: body.installment.total }, source: 'auto-installment' })); later++; } catch (e) {}
+          try { await put('tx', newId('t'), Object.assign({}, body, { amount: perAmt, date: ymK + '-' + pad(day), installment: { no, total: body.installment.total }, source: 'auto-installment' })); later++; } catch (e) {}
         }
       }
-      if (ok && apWallet && String(body.cardId || '')) { const c = S.cards.find(x => x.id === body.cardId); if (c) { try { await put('cards', c.id, Object.assign({}, c, { walletName: apWallet })); } catch (e) {} } }
+      /* learn (or correct) which card this Wallet name belongs to: the chosen card gets it, any other card loses it */
+      if (ok && apWallet && String(body.cardId || '')) {
+        try {
+          for (const o of S.cards.filter(x => x.walletName === apWallet && x.id !== body.cardId)) { const b = Object.assign({}, o); delete b.walletName; await put('cards', o.id, b); }
+          const c = S.cards.find(x => x.id === body.cardId); if (c && c.walletName !== apWallet) await put('cards', c.id, Object.assign({}, c, { walletName: apWallet }));
+        } catch (e) {}
+      }
       if (ok) { apWallet = ''; apMsg.value = null; }
       if (ok) { const keepPay = addForm.pay, keepDate = addForm.date; Object.assign(addForm, blankForm(), { pay: keepPay, date: keepDate, payer: String(keepPay).startsWith('card:') ? cardOwner(keepPay.slice(5)) : meKey.value }); ym.value = ymOf(body.date); Object.assign(flt, { q: '', payer: 'all', cat: '', card: '' }); go('tx'); say(later ? '已新增，並自動建立後面 ' + later + ' 期' : '已新增 ' + money(body.amount) + (body.recurringId ? '，已更新分期與訂閱' : '')); }
     }
@@ -1102,7 +1120,9 @@ const App = {
     }
     function rateFor(cardId, cat, ch, merchant, partial, force, date){
       const rs = S.rewards.filter(r => r.cardId === cardId && ((force && force.includes(r.id) && !(r.validTo && r.validTo < todayStr()) && !(holidayRule(r) && !isHoliday(date))) || rewardMatch(r, cat, ch, merchant, partial, date)));
-      const base = rs.filter(r => !r.stack).sort((a, b) => b.rate - a.rate)[0];
+      /* same rate: a rule that names this store beats one that only matched the guessed category */
+      const named = r => (r.keywords || []).some(k => kwMatch(k, merchant, partial)) ? 1 : 0;
+      const base = rs.filter(r => !r.stack).sort((a, b) => (b.rate - a.rate) || (named(b) - named(a)))[0];
       const extra = rs.filter(r => r.stack);
       return { rules: [base, ...extra].filter(Boolean) };
     }
@@ -1253,10 +1273,13 @@ const App = {
     const recAi = computed(() => rec.ai && rec.ai.merchant === rec.merchant ? rec.ai : null);
     const recCh = computed(() => rec.ch !== 'auto' ? rec.ch : (recAi.value && CH[recAi.value.channel] ? recAi.value.channel : chFor(rec.merchant)));
     function classifyLoose(input){ const q = norm(input); if (q.length < 2) return null; const r = sortedRules().find(x => x.category && norm(x.pattern).includes(q)); return r ? { category: r.category } : null; }
-    const recCat = computed(() => rec.cat || (recAi.value && recAi.value.category) || (classify(rec.merchant, rec.amount) || classifyLoose(rec.merchant) || {}).category || '');
+    /* 刷哪張 is independent of the ledger: it never uses the bookkeeping category rules; a store either sits in a card's list, or you pick its type */
+    const recCat = computed(() => rec.cat || (recAi.value && recAi.value.category) || '');
+    watch(() => rec.merchant, () => { rec.cat = ''; });
+    const recTypes = computed(() => { const used = new Set(S.rewards.flatMap(r => r.categories || [])); return [...S.cats].sort((a, b) => (a.order || 0) - (b.order || 0)).map(c => c.name).filter(n => used.has(n) && n !== '其他'); });
     const recSuggest = computed(() => {
       const q = norm(rec.merchant); if (!q) return [];
-      const pool = new Set(); S.rewards.forEach(r => (r.keywords || []).forEach(k => pool.add(k))); visibleTx.value.forEach(t => { if (t.merchant && t.amount > 0) pool.add(t.merchant); });
+      const pool = new Set(); S.rewards.forEach(r => (r.keywords || []).forEach(k => pool.add(k)));
       return [...pool].filter(x => { const n = norm(x); return n !== q && n.includes(q); }).sort((a, b) => a.length - b.length).slice(0, 8);
     });
     async function askAi(){
@@ -1273,7 +1296,7 @@ const App = {
       finally { rec.aiBusy = false; }
     }
     const recAmt = computed(() => Number(String(rec.amount).replace(/[,\s]/g, '')) || 0);
-    const splitName = n => { const s = String(n || ''); const i = s.indexOf('：'); return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ['', s]; };
+    const splitName = n => { const s = String(n || ''); const m = s.match(/[｜：]/); const i = m ? m.index : -1; return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ['', s]; };
     const recResult = computed(() => {
       const amt = recAmt.value;
       if (!rec.merchant.trim() && !rec.cat) return [];
@@ -1288,6 +1311,7 @@ const App = {
         return { c, rate: Math.round(rules.reduce((a, r) => a + Number(r.rate || 0), 0) * 100) / 100, reward: Math.round(reward * 10) / 10,
           plan: c.needsPlanSwitch ? plan : '', what: c.needsPlanSwitch ? what : (base ? base.name : ''), extra, notes: rules.map(r => r.note).filter(Boolean),
           capped, capLeft, soon: soon ? soon.validTo : '', none: !cardRewards(c).length,
+          byCat: !!base && !(base.keywords || []).some(k => kwMatch(k, rec.merchant, true)) && (base.categories || []).includes(recCat.value),
           generic: !base || (!(base.categories || []).length && !(base.keywords || []).length && !(base.channels || []).length) };
       }).sort((a, b) => (a.none - b.none) || (amt ? b.reward - a.reward : 0) || b.rate - a.rate);
     });
@@ -1326,9 +1350,58 @@ const App = {
     }
     async function bumpInst(r, k){ const paid = Math.max(0, Math.min(r.total, (r.paid || 0) + k)); await safe(put('recurring', r.id, Object.assign({}, r, { paid }))); }
     async function toggleShared(r){ await safe(put('recurring', r.id, Object.assign({}, r, { owner: recOwner(r), shared: !r.shared })), r.shared ? '已改成只有自己看得到' : '已設為共用，' + nameOf(recOwner(r) === 'a' ? 'b' : 'a') + ' 也看得到'); }
-    async function toggleSub(r){ await safe(put('recurring', r.id, Object.assign({}, r, { active: r.active === false }))); }
+    /* cancelling stops the monthly entries and removes the ones dated after today; resuming starts again from today */
+    async function toggleSub(r){
+      const on = r.active === false, today = todayStr();
+      const body = Object.assign({}, r, { active: on });
+      /* remember the paused stretch so it is never back-filled */
+      if (on) { body.gaps = [...(r.gaps || []), { from: r.cancelledAt || today, to: today }]; delete body.cancelledAt; } else body.cancelledAt = today;
+      if (!await safe(put('recurring', r.id, body))) return;
+      if (!on) { const later = recTx(r).filter(t => t.date > today); for (const t of later) { try { await del('tx', t.id); } catch (e) {} } say(later.length ? '已取消，並刪除之後 ' + later.length + ' 筆' : '已取消訂閱'); }
+      else { say('已恢復訂閱'); syncRecurring(); }
+    }
+    /* keep the ledger in step with plans: every installment period exists; each subscription period up to today exists.
+       Ids are derived from the plan, so running this again (or on two phones) never makes duplicates. */
+    let syncing = false, syncAgain = false;
+    async function syncRecurring(){
+      if (S.mode !== 'ok') return; if (syncing) { syncAgain = true; return; } syncing = true; syncAgain = false;
+      try {
+        const today = todayStr();
+        const shiftDate = (d, months) => { const [y, m, dd] = d.split('-').map(Number); const ymK = shiftYm(y + '-' + pad(m), months); const [yy, mm] = ymK.split('-').map(Number); return ymK + '-' + pad(Math.min(dd, new Date(yy, mm, 0).getDate())); };
+        for (const r of S.recurring) {
+          if (recOwner(r) !== meKey.value) continue;
+          const linked = S.tx.filter(t => t.recurringId === r.id && t.kind !== 'settle').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+          const base = linked[0]; if (!base || !base.date) continue;
+          const copy = extra => { const b = Object.assign({}, base, extra, { status: 'confirmed', createdAt: new Date().toISOString() }); delete b.id; delete b.settledBy; delete b.dupOf; return b; };
+          if (r.kind === 'installment') {
+            const total = Number(r.total) || 0, b0 = (base.installment && base.installment.no) || 1;
+            const have = new Set(linked.map(t => t.installment && t.installment.no));
+            for (let no = b0 + 1; no <= total; no++) if (!have.has(no))
+              await put('tx', r.id + '-' + no, copy({ amount: Number(r.amount) || base.amount, date: shiftDate(base.date, no - b0), installment: { no, total }, source: 'auto-installment' }));
+          } else if (r.kind === 'subscription') {
+            const step = r.cycle === 'yearly' ? 12 : 1;
+            const have = new Set(linked.map(t => step === 12 ? (t.date || '').slice(0, 4) : ymOf(t.date)));
+            for (let k = 1; k < 600; k++) {
+              const d = shiftDate(base.date, k * step); if (d > today) break;
+              if (r.active === false && r.cancelledAt && d > r.cancelledAt) break;
+              if ((r.gaps || []).some(g => d > g.from && d < g.to)) continue;
+              const key = step === 12 ? d.slice(0, 4) : ymOf(d); if (have.has(key)) continue;
+              await put('tx', r.id + '-' + key, copy({ amount: Number(r.amount) || base.amount, date: d, installment: null, source: 'auto-subscription' })); have.add(key);
+            }
+          }
+        }
+      } catch (e) { /* will try again next time the app opens */ }
+      finally { syncing = false; if (syncAgain) setTimeout(syncRecurring, 300); }
+    }
+    watch(() => [S.mode, S.recurring.length], () => { if (S.mode === 'ok') syncRecurring(); });
     const armRec = ref('');
-    async function delRec(r){ if (armRec.value !== r.id) { armRec.value = r.id; return; } armRec.value = ''; await safe(del('recurring', r.id), '已刪除'); }
+    const recTx = r => S.tx.filter(t => t.recurringId === r.id);
+    async function delRec(r){
+      if (armRec.value !== r.id) { armRec.value = r.id; return; } armRec.value = '';
+      const linked = r.kind === 'installment' ? recTx(r) : [];
+      try { for (const t of linked) await del('tx', t.id); await del('recurring', r.id); say(linked.length ? '已刪除這個分期和 ' + linked.length + ' 筆期數紀錄' : '已刪除'); }
+      catch (e) { say('刪除沒有完成，請再試一次'); }
+    }
 
     /* ---------- categories / budgets ---------- */
     async function setBudget(c, v){ const b = v === '' ? 0 : Number(v); if (isNaN(b) || b === (Number(c.budget) || 0)) return; await safe(put('cats', c.id, Object.assign({}, c, { budget: b })), c.name + ' 預算已更新'); }
@@ -1431,10 +1504,10 @@ const App = {
       cur, prev, deltaPct, byCat, trend, recentTx, dueSoon, cardsWithoutDue, nextDue, periodOf, cardSpend, installments, subs, fixedMonthly,
       addForm, addValid, saveAdd, sheet, openTx, closeSheet, saveEdit, delTx, confirmOne,
       flt, txGroups, txList, sum, imp, onPick, onDrop, pendingGroups, setPendingCard, confirmGroup, dropPending, txt, importText,
-      openCard, cardValid, saveCard, delCard, cardTx, cardRewards, expectedReward, rw, resetRw, toggleIn, addReward, CH, rec, recCat, recResult, recBest, recOthers, recAmt, recCh, recAi, recSuggest, askAi,
+      openCard, cardValid, saveCard, delCard, cardTx, cardRewards, expectedReward, rw, resetRw, toggleIn, addReward, CH, rec, recCat, recResult, recBest, recOthers, recAmt, recCh, recAi, recSuggest, recTypes, askAi,
       rwCard, rwCardId, openRewards, pasteRules, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, SKINS, skin, pickSkin, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, lastSettle, settleArm, settleUp, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
       rf, rulesSorted, addRule, armRule, delRule, rt, ruleTest, ruleDesc, reapply, reapplyCount, doReapply,
-      rcf, addRecurring, bumpInst, toggleSub, toggleShared, recOwner, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav, prevRoute };
+      rcf, addRecurring, bumpInst, toggleSub, recTx, toggleShared, recOwner, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav, prevRoute };
   },
   template: `
 <div class="login" v-if="S.mode==='signin'">
@@ -1592,6 +1665,10 @@ const App = {
           <div class="chips" v-if="recSuggest.length" style="margin-top:-4px">
             <button type="button" class="chip small" v-for="s in recSuggest" :key="s" @click="rec.merchant=s">{{ s }}</button>
           </div>
+          <div class="chips" v-if="rec.merchant.trim() && recTypes.length" role="group" aria-label="店家類型">
+            <span class="small muted" style="align-self:center">不在名單上的店？選類型：</span>
+            <button type="button" class="chip small" v-for="c in recTypes" :key="c" :class="{on: rec.cat===c}" @click="rec.cat = rec.cat===c ? '' : c">{{ c }}</button>
+          </div>
           <div class="row2">
             <input id="rec-amount" inputmode="decimal" v-model="rec.amount" placeholder="金額（選填）" class="num" aria-label="金額">
             <select id="rec-ch" v-model="rec.ch" aria-label="付款方式"><option value="auto">自動判斷（{{ CH[recCh] }}）</option><option v-for="(v,k) in CH" :key="k" :value="k">{{ v }}</option></select>
@@ -1604,6 +1681,7 @@ const App = {
             <div class="bestplan" v-if="recBest.plan">先切換到「{{ recBest.plan }}」</div>
             <div class="bestamt num" v-if="recAmt">回饋約 {{ money(recBest.reward) }}<span v-if="recBest.capped" class="small">（已到上限）</span></div>
             <div class="why">{{ recBest.what }}<template v-if="recBest.extra.length">＋{{ recBest.extra.join('＋') }}</template></div>
+            <div class="why" v-if="recBest.byCat">・依你選的類型「{{ recCat }}」</div>
             <div class="why" v-for="n in recBest.notes" :key="n">・{{ n }}</div>
             <div class="why" v-if="recBest.soon" style="color:var(--warn)">・這個優惠 {{ recBest.soon }} 到期</div>
             <div class="why" v-if="recBest.plan">・{{ recBest.c.name }}一天只能用一個方案，同一天的其他消費也會套用這個方案</div>
@@ -1903,7 +1981,7 @@ const App = {
             <span class="d">已付 {{ r.paid||0 }}/{{ r.total }} 期・剩 {{ money(r.amount*(r.total-(r.paid||0))) }}<template v-if="(r.paid||0)>=r.total">・已結束</template>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleShared(r)">{{ r.shared ? '改成自己看' : '設為共用' }}</button>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="bumpInst(r,1)">＋1 期</button><button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px;color:var(--muted)" @click="bumpInst(r,-1)">−1</button>
-              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id ? (r.kind==='installment' && recTx(r).length ? '確定刪除（含 ' + recTx(r).length + ' 筆紀錄）' : '確定刪除') : '刪除' }}</button></span>
             <span class="progress"><i :style="{width: Math.min(100,(r.paid||0)/r.total*100)+'%'}"></i></span>
           </div>
         </div>
@@ -1918,7 +1996,7 @@ const App = {
             <span class="d">{{ r.active===false?'已停用':'使用中' }}<template v-if="r.cycle==='yearly'">・每月攤提 {{ money(r.amount/12) }}</template>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleShared(r)">{{ r.shared ? '改成自己看' : '設為共用' }}</button>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleSub(r)">{{ r.active===false?'恢復':'標為已取消' }}</button>
-              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id?'確定刪除':'刪除' }}</button></span>
+              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id ? (r.kind==='installment' && recTx(r).length ? '確定刪除（含 ' + recTx(r).length + ' 筆紀錄）' : '確定刪除') : '刪除' }}</button></span>
           </div>
         </div>
         <div class="small" style="margin-top:8px">每月固定支出合計 <b class="num">{{ money(fixedMonthly) }}</b></div>
@@ -1980,6 +2058,7 @@ const App = {
           <label class="fld"><span>卡名</span><input id="cf-name" type="text" v-model="sheet.cf.name" placeholder="例如：UBear 卡"></label>
           <label class="fld"><span>末四碼</span><input id="cf-last4" inputmode="numeric" maxlength="4" v-model="sheet.cf.last4" class="num" placeholder="0000"></label>
         </div>
+        <p class="small muted" style="margin:0" v-if="sheet.card && sheet.card.walletName">Apple Pay 會認成這張：「{{ sheet.card.walletName }}」</p>
         <div class="row2">
           <label class="fld"><span>結帳日（選填）</span><input id="cf-sd" inputmode="numeric" v-model="sheet.cf.statementDay" placeholder="1–31"></label>
           <label class="fld"><span>繳款日（選填）</span><input id="cf-dd" inputmode="numeric" v-model="sheet.cf.dueDay" placeholder="1–31"></label>
