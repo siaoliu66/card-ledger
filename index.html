@@ -878,10 +878,12 @@ const App = {
     const subs = computed(() => S.recurring.filter(r => r.kind === 'subscription' && recVisible(r)));
     /* progress comes from the period entries that have already been charged (dated today or earlier) */
     const planTx = r => S.tx.filter(t => t.recurringId === r.id && t.kind !== 'settle');
-    const instPaid = r => { const l = planTx(r); return l.length ? l.filter(t => t.date <= todayStr()).length : (r.paid || 0); };
+    /* the highest period already charged: recording from period 3 of 3 counts as 3 paid, not 1 */
+    const instPaid = r => { const l = planTx(r).filter(t => t.date <= todayStr()); if (!planTx(r).length) return r.paid || 0; return Math.max(0, ...l.map(t => (t.installment && t.installment.no) || 0), l.length ? 1 : 0); };
     const instEnded = r => instPaid(r) >= (Number(r.total) || 0);
     /* a finished plan leaves the list the month after its last period */
-    const instGone = r => { if (!instEnded(r)) return false; const last = planTx(r).map(t => t.date).sort().pop(); return !last || ymOf(last) < ymOf(todayStr()); };
+    /* only once its entries exist and the month of the last one is over (a plan being saved has no entries yet) */
+    const instGone = r => { const last = planTx(r).map(t => t.date).sort().pop(); return !!last && instEnded(r) && ymOf(last) < ymOf(todayStr()); };
     const instActive = computed(() => installments.value.filter(r => !instGone(r)));
     const instDone = computed(() => installments.value.filter(instGone));
     const nextCharge = r => { const l = planTx(r).map(t => t.date).sort(); if (!l.length || r.active === false) return ''; const step = r.cycle === 'yearly' ? 12 : 1; const [y, m, d] = l[0].split('-').map(Number); for (let k = 0; k < 600; k++) { const ymK = shiftYm(y + '-' + pad(m), k * step); const [yy, mm] = ymK.split('-').map(Number); const dt = ymK + '-' + pad(Math.min(d, new Date(yy, mm, 0).getDate())); if (dt > todayStr()) return dt; } return ''; };
