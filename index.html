@@ -876,7 +876,16 @@ const App = {
     /* recurring */
     const installments = computed(() => S.recurring.filter(r => r.kind === 'installment' && recVisible(r)));
     const subs = computed(() => S.recurring.filter(r => r.kind === 'subscription' && recVisible(r)));
-    const fixedMonthly = computed(() => sum(installments.value.filter(r => (r.paid || 0) < (r.total || 0)), r => r.amount) + sum(subs.value.filter(r => r.active !== false), r => r.cycle === 'yearly' ? r.amount / 12 : r.amount));
+    /* progress comes from the period entries that have already been charged (dated today or earlier) */
+    const planTx = r => S.tx.filter(t => t.recurringId === r.id && t.kind !== 'settle');
+    const instPaid = r => { const l = planTx(r); return l.length ? l.filter(t => t.date <= todayStr()).length : (r.paid || 0); };
+    const instEnded = r => instPaid(r) >= (Number(r.total) || 0);
+    /* a finished plan leaves the list the month after its last period */
+    const instGone = r => { if (!instEnded(r)) return false; const last = planTx(r).map(t => t.date).sort().pop(); return !last || ymOf(last) < ymOf(todayStr()); };
+    const instActive = computed(() => installments.value.filter(r => !instGone(r)));
+    const instDone = computed(() => installments.value.filter(instGone));
+    const nextCharge = r => { const l = planTx(r).map(t => t.date).sort(); if (!l.length || r.active === false) return ''; const step = r.cycle === 'yearly' ? 12 : 1; const [y, m, d] = l[0].split('-').map(Number); for (let k = 0; k < 600; k++) { const ymK = shiftYm(y + '-' + pad(m), k * step); const [yy, mm] = ymK.split('-').map(Number); const dt = ymK + '-' + pad(Math.min(d, new Date(yy, mm, 0).getDate())); if (dt > todayStr()) return dt; } return ''; };
+    const fixedMonthly = computed(() => sum(installments.value.filter(r => !instEnded(r)), r => r.amount) + sum(subs.value.filter(r => r.active !== false), r => r.cycle === 'yearly' ? r.amount / 12 : r.amount));
 
     /* ---------- add / edit form ---------- */
     const myCards = ownCards;
@@ -1367,6 +1376,8 @@ const App = {
       if (S.mode !== 'ok') return; if (syncing) { syncAgain = true; return; } syncing = true; syncAgain = false;
       try {
         const today = todayStr();
+        /* a finished installment plan is removed the month after its last period; its entries stay in the ledger */
+        for (const r of S.recurring.filter(x => x.kind === 'installment' && recOwner(x) === meKey.value && instGone(x))) await del('recurring', r.id);
         const shiftDate = (d, months) => { const [y, m, dd] = d.split('-').map(Number); const ymK = shiftYm(y + '-' + pad(m), months); const [yy, mm] = ymK.split('-').map(Number); return ymK + '-' + pad(Math.min(dd, new Date(yy, mm, 0).getDate())); };
         for (const r of S.recurring) {
           if (recOwner(r) !== meKey.value) continue;
@@ -1507,7 +1518,7 @@ const App = {
       openCard, cardValid, saveCard, delCard, cardTx, cardRewards, expectedReward, rw, resetRw, toggleIn, addReward, CH, rec, recCat, recResult, recBest, recOthers, recAmt, recCh, recAi, recSuggest, recTypes, askAi,
       rwCard, rwCardId, openRewards, pasteRules, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, SKINS, skin, pickSkin, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, lastSettle, settleArm, settleUp, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
       rf, rulesSorted, addRule, armRule, delRule, rt, ruleTest, ruleDesc, reapply, reapplyCount, doReapply,
-      rcf, addRecurring, bumpInst, toggleSub, recTx, toggleShared, recOwner, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav, prevRoute };
+      rcf, addRecurring, bumpInst, toggleSub, recTx, instPaid, instEnded, instActive, instDone, nextCharge, toggleShared, recOwner, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav, prevRoute };
   },
   template: `
 <div class="login" v-if="S.mode==='signin'">
@@ -1727,7 +1738,7 @@ const App = {
         <button class="tile" @click="go('cards')"><span class="tt">卡片<i v-html="I.card"></i></span><b class="num">{{ cardsSorted.length }}</b></button>
         <button class="tile" @click="go('cats')"><span class="tt">類別<i v-html="I.grid"></i></span><b class="num">{{ S.cats.length }}</b></button>
         <button class="tile" @click="go('rules')"><span class="tt">分類規則<i v-html="I.wand"></i></span><b class="num">{{ S.rules.length }}</b></button>
-        <button class="tile" @click="go('recurring')"><span class="tt">分期與訂閱<i v-html="I.repeat"></i></span><b class="num">{{ installments.length + subs.length }}</b></button>
+        <button class="tile" @click="go('recurring')"><span class="tt">分期與訂閱<i v-html="I.repeat"></i></span><b class="num">{{ instActive.length + subs.filter(r => r.active !== false).length }}</b></button>
         <button class="tile wide" @click="go('more')"><b>更多選項</b><span class="tt"><i v-html="I.sliders"></i></span></button>
       </div>
     </template>
@@ -1974,18 +1985,18 @@ const App = {
     <template v-if="route==='recurring'">
       <section class="card">
         <h2>分期</h2>
-        <div class="list" v-if="installments.length">
-          <div class="li" v-for="r in installments" :key="r.id">
+        <div class="list" v-if="instActive.length">
+          <div class="li" v-for="r in instActive" :key="r.id">
             <span class="t">{{ r.name }} <span class="muted small">{{ recOwner(r)===meKey ? ((cardById[r.cardId]||{}).name || '') : nameOf(recOwner(r)) + '的' }}</span><span v-if="r.shared" class="pill acc" style="margin-left:6px">共用</span></span>
             <span class="num">{{ money(r.amount) }}／期</span>
-            <span class="d">已付 {{ r.paid||0 }}/{{ r.total }} 期・剩 {{ money(r.amount*(r.total-(r.paid||0))) }}<template v-if="(r.paid||0)>=r.total">・已結束</template>
+            <span class="d">已付 {{ instPaid(r) }}/{{ r.total }} 期・剩 {{ money(r.amount*Math.max(0, r.total-instPaid(r))) }}<template v-if="instEnded(r)">・最後一期已扣，下個月會從清單移除（消費紀錄會保留）</template>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleShared(r)">{{ r.shared ? '改成自己看' : '設為共用' }}</button>
-              <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="bumpInst(r,1)">＋1 期</button><button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px;color:var(--muted)" @click="bumpInst(r,-1)">−1</button>
+              <button v-if="recOwner(r)===meKey && !recTx(r).length" class="linkbtn small" style="margin-left:8px" @click="bumpInst(r,1)">＋1 期</button><button v-if="recOwner(r)===meKey && !recTx(r).length" class="linkbtn small" style="margin-left:8px;color:var(--muted)" @click="bumpInst(r,-1)">−1</button>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id ? (r.kind==='installment' && recTx(r).length ? '確定刪除（含 ' + recTx(r).length + ' 筆紀錄）' : '確定刪除') : '刪除' }}</button></span>
-            <span class="progress"><i :style="{width: Math.min(100,(r.paid||0)/r.total*100)+'%'}"></i></span>
+            <span class="progress"><i :style="{width: Math.min(100,instPaid(r)/r.total*100)+'%'}"></i></span>
           </div>
         </div>
-        <div v-else class="small muted">沒有分期</div>
+        <div v-else class="small muted">沒有進行中的分期</div>
       </section>
       <section class="card">
         <h2>訂閱與年費</h2>
@@ -1993,7 +2004,7 @@ const App = {
           <div class="li" v-for="r in subs" :key="r.id" :style="r.active===false?'opacity:.55':''">
             <span class="t">{{ r.name }} <span class="muted small">{{ recOwner(r)===meKey ? ((cardById[r.cardId]||{}).name || '') : nameOf(recOwner(r)) + '的' }}</span><span v-if="r.shared" class="pill acc" style="margin-left:6px">共用</span></span>
             <span class="num">{{ money(r.amount) }}{{ r.cycle==='yearly'?'／年':'／月' }}</span>
-            <span class="d">{{ r.active===false?'已停用':'使用中' }}<template v-if="r.cycle==='yearly'">・每月攤提 {{ money(r.amount/12) }}</template>
+            <span class="d">{{ r.active===false?'已停用':'使用中' }}<template v-if="nextCharge(r)">・下次 {{ nextCharge(r).slice(5).replace('-','/') }} 自動記帳</template><template v-if="r.cycle==='yearly'">・每月攤提 {{ money(r.amount/12) }}</template>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleShared(r)">{{ r.shared ? '改成自己看' : '設為共用' }}</button>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" @click="toggleSub(r)">{{ r.active===false?'恢復':'標為已取消' }}</button>
               <button v-if="recOwner(r)===meKey" class="linkbtn small" style="margin-left:8px" :style="armRec===r.id?'color:var(--bad);font-weight:700':'color:var(--muted)'" @click="delRec(r)">{{ armRec===r.id ? (r.kind==='installment' && recTx(r).length ? '確定刪除（含 ' + recTx(r).length + ' 筆紀錄）' : '確定刪除') : '刪除' }}</button></span>
