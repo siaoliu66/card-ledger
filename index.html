@@ -924,7 +924,12 @@ const App = {
       if (c && c.payer === 'company') addForm.payer = 'company';
       if (addForm.payer === 'company' && S.cats.some(x => x.name === COMPANY_CAT)) addForm.category = COMPANY_CAT;
       apWallet = r.wallet;  /* remembered on save for whichever card ends up chosen */
-      apMsg.value = { ok: true, text: '已填好：' + r.merchant + ' ' + money(r.amount) + (card ? '，' + card.name : r.wallet ? '，找不到「' + r.wallet + '」是哪張卡，請在下面選一次，之後會記住' : '') + '。確認分類後按「儲存這筆」。' };
+      /* always say which Wallet card name arrived and what it was matched to, so a wrong or missing match is easy to spot */
+      apMsg.value = { ok: true, text: '已填好：' + r.merchant + ' ' + money(r.amount) + '。'
+        + (!r.wallet ? '捷徑沒有帶卡片名稱，請在下面選卡（捷徑的「卡片：」要接「捷徑輸入 → 卡片或票卡」）。'
+          : card ? 'Wallet 卡片「' + r.wallet + '」→ ' + card.name + '；不對的話在下面改選，存檔後會記住。'
+          : 'Wallet 卡片「' + r.wallet + '」還不認得，請在下面選一次，存檔後會記住。')
+        + '確認分類後按「儲存這筆」。' };
       return true;
     }
     function onAddPaste(e){
