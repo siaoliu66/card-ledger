@@ -818,7 +818,9 @@ const App = {
     /* Balance comes only from split entries that have not been settled yet. A settlement marks the
        exact entries it paid off (settledBy), so deleting or editing old entries can never leave a
        settlement pointing at money that no longer exists. Settlement records themselves are history. */
-    const openSplits = computed(() => S.tx.filter(t => t.status !== 'pending' && t.kind !== 'settle' && !t.settledBy && payerOf(t) !== 'company' && isShared(t)));
+    const openSplits = computed(() => { const today = todayStr(); return S.tx.filter(t => t.status !== 'pending' && t.kind !== 'settle' && !t.settledBy && payerOf(t) !== 'company' && isShared(t) && (t.date || '') <= today); });
+    /* installment periods and subscriptions dated after today are not owed yet */
+    const futureSplits = computed(() => { const today = todayStr(); return S.tx.filter(t => t.status !== 'pending' && t.kind !== 'settle' && !t.settledBy && payerOf(t) !== 'company' && isShared(t) && (t.date || '') > today); });
     const openPartials = computed(() => S.tx.filter(t => t.kind === 'settle' && t.partial && !t.settledBy));
     const balance = computed(() => {
       const net = { a: 0, b: 0 };
@@ -829,8 +831,17 @@ const App = {
       /* part payments made since the last full settlement reduce what is still owed */
       openPartials.value.forEach(t => { const amt = Number(t.amount) || 0; if (net[t.payer] !== undefined && net[t.settleTo] !== undefined) { net[t.payer] += amt; net[t.settleTo] -= amt; } });
       const v = Math.round(net.a);
+      /* per-month breakdown, in the direction of the final balance */
+      const bym = {}; openSplits.value.forEach(t => { const p = payerOf(t); if (p !== 'a' && p !== 'b') return; const m = ymOf(t.date); bym[m] = (bym[m] || 0) + (p === 'a' ? effAmt(t) : 0) - sharesOf(t).a; });
+      const sign = v < 0 ? -1 : 1; const months = Object.keys(bym).sort().map(m => ({ m, v: Math.round(bym[m] * sign) })).filter(x => x.v);
+      if (v) { const r = v > 0 ? { from: 'b', to: 'a', amount: v } : { from: 'a', to: 'b', amount: -v }; return Object.assign(r, { n: openSplits.value.length, months }); }
       return v > 0 ? { from: 'b', to: 'a', amount: v, n: openSplits.value.length } : v < 0 ? { from: 'a', to: 'b', amount: -v, n: openSplits.value.length } : null;
     });
+    const showOpen = ref(false);
+    const splitText = t => { const s = t.split || {}; const sh = sharesOf(t); if (s.mode === 'equal') return '平分'; return (SPLIT[s.mode] || s.mode) + '：' + nameOf('a') + ' ' + money(Math.round(sh.a)) + '／' + nameOf('b') + ' ' + money(Math.round(sh.b)); };
+    const openList = computed(() => { const b = balance.value; const sign = b && b.from === 'a' ? -1 : 1;
+      return openSplits.value.filter(t => payerOf(t) === 'a' || payerOf(t) === 'b').map(t => Object.assign({}, t, { _v: Math.round(((payerOf(t) === 'a' ? effAmt(t) : 0) - sharesOf(t).a) * sign) }))
+        .sort((x, y) => (y.date || '').localeCompare(x.date || '') || (Math.abs(y._v) - Math.abs(x._v))); });
     const lastSettle = computed(() => S.tx.filter(t => t.kind === 'settle' && Array.isArray(t.txIds)).sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''))[0] || null);
     const settleArm = ref(false);
     async function settleUp(){
@@ -1538,7 +1549,7 @@ const App = {
       addForm, addValid, saveAdd, sheet, openTx, closeSheet, saveEdit, delTx, confirmOne,
       flt, txGroups, txList, sum, imp, onPick, onDrop, pendingGroups, setPendingCard, confirmGroup, dropPending, txt, importText,
       openCard, cardValid, saveCard, delCard, cardTx, cardRewards, expectedReward, rw, resetRw, toggleIn, addReward, CH, rec, recCat, recResult, recBest, recOthers, recAmt, recCh, recAi, recSuggest, recTypes, askAi,
-      rwCard, rwCardId, openRewards, pasteRules, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, SKINS, skin, pickSkin, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, lastSettle, settleArm, settleUp, partPay, payPart, openPartials, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
+      rwCard, rwCardId, openRewards, pasteRules, GROUP, meKey, needClaim, nameOf, payerOf, sharesOf, SPLIT, scope, scopeLabel, shareIn, SKINS, skin, pickSkin, login, signIn, signOut, siteUrl, mig, importExport, apBox, apMsg, onAddPaste, balance, futureSplits, showOpen, openList, splitText, effAmt, lastSettle, settleArm, settleUp, partPay, payPart, openPartials, undoSettle, undoArm, undoLast, settledInfo, myCards, recWho, mem, saveNames, claim, ME, catEdit, editCat, usage, saveCat, moveCat, deleteCat, COLORS, armRw, delReward, rwRules, ruleScope, upd, runUpdate, onRwFiles, previewDiff, applyPreview, fmtDate,
       rf, rulesSorted, addRule, armRule, delRule, rt, ruleTest, ruleDesc, reapply, reapplyCount, doReapply,
       rcf, addRecurring, bumpInst, toggleSub, recTx, instPaid, instEnded, instActive, instDone, nextCharge, toggleShared, recOwner, armRec, delRec, setBudget, newCat, addCat, report, pageTitle, mainWide, nav, prevRoute };
   },
@@ -1607,12 +1618,21 @@ const App = {
             <h2>分帳結算</h2>
             <div v-if="balance" style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b>{{ nameOf(balance.from) }}</b> 要給 <b>{{ nameOf(balance.to) }}</b><span class="num" style="font-size:22px;font-weight:600;margin-left:auto">{{ money(balance.amount) }}</span></div>
             <p v-else class="small muted" style="margin:0">目前沒有未結清的分帳。</p>
-            <p class="small muted" style="margin:6px 0 10px"><template v-if="balance">從 {{ balance.n }} 筆還沒結清的分帳算出來（不分月份）。</template><template v-if="lastSettle && lastSettle.txIds">上次結清：{{ lastSettle.date }} {{ money(lastSettle.amount) }}（{{ lastSettle.txIds.length }} 筆）<button class="linkbtn small" style="margin-left:6px" :style="undoArm?'color:var(--bad);font-weight:700':''" @click="undoLast">{{ undoArm ? '確定復原？' : '復原這次結清' }}</button></template></p>
+            <p class="small muted" style="margin:6px 0 10px"><template v-if="balance">從 {{ balance.n }} 筆還沒結清的分帳算出來，跨月累計<template v-if="balance.months.length">：<span v-for="(x, i) in balance.months" :key="x.m">{{ i ? '、' : '' }}{{ Number(x.m.slice(5)) }}月 {{ x.v < 0 ? '−' : '' }}{{ money(Math.abs(x.v)) }}</span></template>。<template v-if="futureSplits.length">還沒到期的 {{ futureSplits.length }} 筆分期／訂閱不算在內，到期那天才會加進來。</template></template><template v-if="lastSettle && lastSettle.txIds">上次結清：{{ lastSettle.date }} {{ money(lastSettle.amount) }}（{{ lastSettle.txIds.length }} 筆）<button class="linkbtn small" style="margin-left:6px" :style="undoArm?'color:var(--bad);font-weight:700':''" @click="undoLast">{{ undoArm ? '確定復原？' : '復原這次結清' }}</button></template></p>
             <button v-if="balance" class="btn" :class="settleArm?'':'ghost'" style="width:100%" @click="settleUp">{{ settleArm ? '確定已經付清 '+money(balance.amount)+'？' : '全部結清' }}</button>
             <form v-if="balance" @submit.prevent="payPart" style="display:flex;gap:8px;margin-top:8px">
               <input id="part-pay" v-model="partPay.amount" inputmode="numeric" class="num" :placeholder="'先還一部分（最多 ' + money(balance.amount) + '）'" style="flex:1;min-width:0" aria-label="部分還款金額">
               <button class="btn ghost" type="submit" :disabled="!Number(String(partPay.amount).replace(/[,\s]/g,''))">記錄還款</button>
             </form>
+            <button v-if="balance" class="linkbtn small" style="margin-top:8px" @click="showOpen=!showOpen">{{ showOpen ? '收起明細' : '看是哪 ' + balance.n + ' 筆' }}</button>
+            <div v-if="balance && showOpen" style="margin-top:6px;max-height:360px;overflow:auto">
+              <div v-for="t in openList" :key="t.id" style="display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line, rgba(128,128,128,.2))">
+                <span class="small muted num" style="flex:none">{{ t.date.slice(5) }}</span>
+                <span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ t.merchant || t.category }}<br><span class="small muted">{{ nameOf(payerOf(t)) }} 付 {{ money(effAmt(t)) }}・<span :style="t.split.mode!=='equal'?'color:var(--bad);font-weight:600':''">{{ splitText(t) }}</span></span></span>
+                <span class="num" style="flex:none;font-weight:600">{{ t._v < 0 ? '−' : '' }}{{ money(Math.abs(t._v)) }}</span>
+              </div>
+              <p class="small muted" style="margin:6px 0 0">右邊是這筆讓 {{ nameOf(balance.from) }} 欠 {{ nameOf(balance.to) }} 多少；紅字是不是平分的。</p>
+            </div>
             <p v-if="balance && openPartials.length" class="small muted" style="margin:6px 0 0">已先還 {{ openPartials.length }} 次，共 {{ money(openPartials.reduce((a, t) => a + (Number(t.amount) || 0), 0)) }}，已從上面的金額扣掉。</p>
           </section>
 
